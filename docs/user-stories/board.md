@@ -1,0 +1,935 @@
+# BOARD-STORY-001: Mine placement and adjacent mine count calculation
+
+**Story ID:** BOARD-STORY-001
+**Domain:** BOARD
+**Priority:** Core
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
+- architecture/02-constraints.md — TC-1, TC-4, SC-1, SC-3
+- architecture/04-solution-strategy.md — The Kata as the Core
+- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Testing
+- architecture/10-quality-requirements.md — QT-1, QT-2, QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Board, Cell, Coding Dojo Minesweeper Kata, Safe Cell
+
+## Original Story
+
+AS A developer
+I WANT Board Management to place mines on a grid and calculate the adjacent mine count for every safe cell
+SO THAT the application has a correctly initialised board that Game Logic can use to drive gameplay.
+
+### SCENARIO 1: Safe cell surrounded by multiple mines reports the correct count
+
+**Scenario ID:** BOARD-STORY-001-S1
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5
+- architecture/02-constraints.md — SC-1
+- architecture/04-solution-strategy.md — The Kata as the Core
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata
+
+**GIVEN**
+* A 3×3 board is initialised with mines at (0,0), (0,2) and (2,1).
+* All remaining cells are safe.
+
+**WHEN**
+* Board Management calculates adjacent mine counts for all cells.
+
+**THEN**
+* The safe cell at (1,1) reports an adjacent mine count of 3.
+* Every other safe cell reports a count matching the number of its mine-containing neighbours.
+* No mine cell carries an adjacent mine count.
+
+### SCENARIO 2: Safe cell with no mine neighbours reports zero
+
+**Scenario ID:** BOARD-STORY-001-S2
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5
+- architecture/02-constraints.md — SC-1
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal, Safe Cell
+
+**GIVEN**
+* A 5×5 board is initialised with all four mines at (3,3), (3,4), (4,3) and (4,4).
+
+**WHEN**
+* Board Management calculates adjacent mine counts for all cells.
+
+**THEN**
+* The safe cell at (0,0) reports an adjacent mine count of 0.
+* The safe cell at (2,2) reports an adjacent mine count of 1.
+* The safe cell at (2,3) reports an adjacent mine count of 2.
+* The safe cell at (2,4) reports an adjacent mine count of 2.
+* The safe cell at (3,2) reports an adjacent mine count of 2.
+* No mine cell carries an adjacent mine count.
+
+### SCENARIO 3: Corner and edge cells count only valid neighbours
+
+**Scenario ID:** BOARD-STORY-001-S3
+
+**Architecture References:**
+- architecture/02-constraints.md — SC-1
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+- architecture/12-glossary.md — Adjacent Mine Count
+
+**GIVEN**
+* A 3×3 board is initialised with a mine at (0,0) only.
+
+**WHEN**
+* Board Management calculates adjacent mine counts for all cells.
+
+**THEN**
+* The edge cell at (0,1) reports a count of 1.
+* The edge cell at (1,0) reports a count of 1.
+* The inner cell at (1,1) reports a count of 1.
+* The corner cell at (2,2) reports a count of 0.
+* No IndexError, out-of-bounds access or position wrap-around occurs.
+
+### SCENARIO 4: Board is created with the correct dimensions and mine count
+
+**Scenario ID:** BOARD-STORY-001-S4
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+- architecture/12-glossary.md — Board, Mine
+
+**GIVEN**
+* A board creation request specifies R rows, C columns and M mines, where M > 0 and M < R × C.
+
+**WHEN**
+* Board Management creates the board.
+
+**THEN**
+* The board contains exactly R rows and C columns.
+* Exactly M cells are marked as mines, each at a distinct position.
+* Every safe cell has a calculated adjacent mine count.
+* All cells start in the hidden state.
+
+---
+
+## FE Sub-stories
+
+**FE sub-stories are not applicable to BOARD-STORY-001.**
+
+Board Management has no dependency on the User Interface and no presentation responsibility (architecture/02-constraints.md — TC-4, SC-3; architecture/05-building-block-view.md — Board Management). The dependency direction is strictly UI → Game Logic → Board Management; Board Management has no knowledge of the UI layer (architecture/05-building-block-view.md — Relationships and Dependency Directions). The User Interface reads board state only through Game Logic, never directly from Board Management. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
+
+---
+
+## BOARD-BE-001.1: Board initialisation and mine placement
+
+**Story ID:** BOARD-BE-001.1
+**Parent Story:** BOARD-STORY-001
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/04-solution-strategy.md — The Kata as the Core
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+- architecture/08-cross-cutting-concepts.md — Separation of Concerns
+- architecture/12-glossary.md — Board, Cell, Mine
+
+AS A developer
+I WANT Board Management to create a grid with the requested dimensions and place exactly the requested number of mines at distinct random positions
+SO THAT every new game starts with a valid and correctly sized minefield.
+
+### SCENARIO 1: Board created with correct dimensions and mine count
+
+**Scenario ID:** BOARD-BE-001.1-S1
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+
+**GIVEN**
+* A board creation request specifies R rows, C columns and M mines, where M > 0 and M < R × C.
+
+**WHEN**
+* Board Management creates the board.
+
+**THEN**
+* The board has exactly R rows and C columns.
+* Exactly M cells are marked as mines.
+* The remaining R × C − M cells are safe.
+* All cells start in the hidden state.
+
+### SCENARIO 2: All mine positions are distinct
+
+**Scenario ID:** BOARD-BE-001.1-S2
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/12-glossary.md — Mine, Board
+
+**GIVEN**
+* A board creation request specifies a valid grid size and mine count M.
+
+**WHEN**
+* Board Management places mines.
+
+**THEN**
+* No two mines share the same cell position.
+* The total mine count is exactly M.
+
+---
+
+## BOARD-BE-001.2: Adjacent mine count calculation
+
+**Story ID:** BOARD-BE-001.2
+**Parent Story:** BOARD-STORY-001
+**Dependencies:** BOARD-BE-001.1
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
+- architecture/02-constraints.md — SC-1
+- architecture/04-solution-strategy.md — The Kata as the Core
+- architecture/05-building-block-view.md — Board Management
+- architecture/08-cross-cutting-concepts.md — Testing
+- architecture/10-quality-requirements.md — QT-2, QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata, Safe Cell
+
+AS A developer
+I WANT Board Management to calculate the number of mine-containing neighbours for every safe cell after mine placement
+SO THAT Game Logic has correct counts to drive reveal and cascade reveal behaviour.
+
+### SCENARIO 1: Correct count for a fully enclosed safe cell
+
+**Scenario ID:** BOARD-BE-001.2-S1
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5
+- architecture/02-constraints.md — SC-1
+- architecture/04-solution-strategy.md — The Kata as the Core
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QT-2, QR-3
+
+**GIVEN**
+* A 3×3 board has mines at (0,0), (0,2) and (2,1).
+* Mine placement has completed.
+
+**WHEN**
+* Board Management calculates the adjacent mine count for the safe cell at (1,1).
+
+**THEN**
+* The count for (1,1) is 3.
+
+### SCENARIO 2: Correct count of zero for an isolated safe cell
+
+**Scenario ID:** BOARD-BE-001.2-S2
+
+**Architecture References:**
+- architecture/01-introduction-and-goals.md — FG-5
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal
+
+**GIVEN**
+* A 5×5 board has mines at (3,3), (3,4), (4,3) and (4,4).
+* Mine placement has completed.
+
+**WHEN**
+* Board Management calculates the adjacent mine count for the safe cell at (0,0).
+
+**THEN**
+* The count for (0,0) is 0.
+
+### SCENARIO 3: Corner and edge cells examine only valid neighbours
+
+**Scenario ID:** BOARD-BE-001.2-S3
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+
+**GIVEN**
+* A 3×3 board has a mine at (0,0) only.
+* Mine placement has completed.
+
+**WHEN**
+* Board Management calculates adjacent mine counts for all cells.
+
+**THEN**
+* (0,1) reports 1.
+* (1,0) reports 1.
+* (1,1) reports 1.
+* (2,2) reports 0.
+* No IndexError or position wrap-around occurs during the calculation.
+
+### SCENARIO 4: Mine cell is distinguishable from a zero-count safe cell
+
+**Scenario ID:** BOARD-BE-001.2-S4
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/10-quality-requirements.md — QR-3
+- architecture/12-glossary.md — Adjacent Mine Count, Mine, Safe Cell
+
+**GIVEN**
+* A 3×3 board has a mine at (0,0) only.
+* Mine placement and count calculation have completed.
+* The safe cell at (2,2) has an adjacent mine count of 0.
+
+**WHEN**
+* The cell states of the mine cell at (0,0) and the safe cell at (2,2) are compared.
+
+**THEN**
+* The mine cell at (0,0) and the safe cell at (2,2) are unambiguously distinguishable through their observable cell states.
+* The mine cell at (0,0) is not identified as a safe cell with a zero adjacent count.
+
+**Implementation decision:** The exact internal representation of a mine cell's adjacent count field — None, a sentinel value, or inaccessible — is to be confirmed during implementation. The requirement is that a mine cell cannot be mistaken for a zero-count safe cell through the interface used by Game Logic.
+
+---
+
+## BOARD-INFRA-001.1: Headless unit test execution for Board Management
+
+**Story ID:** BOARD-INFRA-001.1
+**Parent Story:** BOARD-STORY-001
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-1, TC-4
+- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/08-cross-cutting-concepts.md — Testing
+- architecture/10-quality-requirements.md — QT-1, QT-2
+- architecture/11-risks-and-technical-debts.md — R-1: Component Boundary Erosion, R-2: Tkinter Desktop Environment Dependency
+
+AS A developer
+I WANT to run Board Management tests from the command line without a display environment
+SO THAT the kata algorithm and mine placement can be verified on any machine, including headless environments.
+
+### SCENARIO 1: Board Management tests pass without a graphical display
+
+**Scenario ID:** BOARD-INFRA-001.1-S1
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-4
+- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/08-cross-cutting-concepts.md — Testing
+- architecture/10-quality-requirements.md — QT-1
+
+**GIVEN**
+* Python and pytest are installed on the machine.
+* No display environment is available.
+* The Board Management module is present.
+
+**WHEN**
+* A developer runs pytest targeting the Board Management tests.
+
+**THEN**
+* All Board Management tests execute and pass.
+* No Tkinter window is opened.
+* No display-related error is raised.
+* The pytest process exits with return code 0.
+
+**Deployment note:** The local Python runtime is shared with the runtime established in GAME-INFRA-001.1. This sub-story does not re-specify that runtime. It verifies the headless execution property specific to Board Management (architecture/02-constraints.md — TC-4).
+
+---
+
+## BOARD-INFRA-001.2: In-memory board state
+
+**Story ID:** BOARD-INFRA-001.2
+**Parent Story:** BOARD-STORY-001
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-3, TC-6, SC-4
+- architecture/05-building-block-view.md — Board Management
+- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+- architecture/12-glossary.md — Board, Cell
+
+AS A developer
+I WANT the board grid, mine positions and adjacent counts to exist only within the running Python process
+SO THAT Board Management operates without any file system, database or external storage.
+
+### SCENARIO 1: Board state is held in memory during a session
+
+**Scenario ID:** BOARD-INFRA-001.2-S1
+
+**Architecture References:**
+- architecture/02-constraints.md — SC-4
+- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+
+**GIVEN**
+* The application is running.
+* No database or persistent file storage exists for board data.
+
+**WHEN**
+* Board Management creates and populates a board.
+
+**THEN**
+* All cell states, mine positions and adjacent counts are accessible in memory.
+* No board data is written to disk.
+* No database connection is opened.
+
+### SCENARIO 2: Board state is not restored after the process exits
+
+**Scenario ID:** BOARD-INFRA-001.2-S2
+
+**Architecture References:**
+- architecture/02-constraints.md — SC-4
+- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+
+**GIVEN**
+* A board has been created and populated in a running application session.
+
+**WHEN**
+* The player closes the application, terminating the Python process, and then relaunches the application.
+
+**THEN**
+* No board state from the previous session is restored.
+* Board Management initialises a new board from scratch.
+* No board data file or database entry exists from the previous session.
+
+**Data store note:** Persistent storage is architecturally excluded (architecture/02-constraints.md — SC-4; architecture/09-architecture-decisions.md — ADR-001). This sub-story documents the data store infrastructure category for BOARD-STORY-001. It is distinct from GAME-INFRA-001.2, which covers game session state managed by Game Logic.
+
+---
+
+## BOARD-INFRA-001.3: Development diagnostics for Board Management
+
+**Story ID:** BOARD-INFRA-001.3
+**Parent Story:** BOARD-STORY-001
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/08-cross-cutting-concepts.md — Logging, Error Handling
+
+AS A developer
+I WANT local diagnostic output from Board Management during development
+SO THAT initialisation problems surface without an external monitoring service.
+
+### SCENARIO 1: Successful board creation produces a diagnostic message
+
+**Scenario ID:** BOARD-INFRA-001.3-S1
+
+**Architecture References:**
+- architecture/08-cross-cutting-concepts.md — Logging
+
+**GIVEN**
+* Local development diagnostics are enabled.
+
+**WHEN**
+* Board Management successfully creates a board.
+
+**THEN**
+* A diagnostic message indicating successful board creation is available in the local console.
+* No external monitoring service or log file is required.
+
+**Project-specific decision:** Emitting a diagnostic message on successful board creation is an approved development practice, not an explicit architectural requirement. The specific message content and format are implementation decisions. Python's built-in `logging` module or print statements are consistent with the approach documented in architecture/08-cross-cutting-concepts.md — Logging and established in GAME-STORY-001.
+
+### SCENARIO 2: An unhandled internal error surfaces as an exception
+
+**Scenario ID:** BOARD-INFRA-001.3-S2
+
+**Architecture References:**
+- architecture/08-cross-cutting-concepts.md — Error Handling
+
+**GIVEN**
+* An internal programming error is introduced in Board Management during development for verification purposes.
+
+**WHEN**
+* Board Management encounters the error condition.
+
+**THEN**
+* An exception is raised and propagates to the caller.
+* The exception is not silently suppressed.
+* No external error-reporting service is required.
+
+**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All interactions are synchronous method calls from Game Logic (architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling infrastructure category does not apply to this story. Application-level event handling is covered by GAME-INFRA-001.3.
+
+---
+
+## Verification Approach
+
+- **Original story scenarios:** verified by confirming that BE unit test results cover the stated grid fixtures, combined with end-to-end manual confirmation that the application initialises and displays a correct board.
+- **BE scenarios:** automated pytest unit tests using fixed mine layouts. No GUI required. Tests supply specific grid fixtures and assert exact adjacent counts, mine positions, cell dimensions and cell states (architecture/10-quality-requirements.md — QT-1, QT-2, QR-3).
+- **INFRA-001.1:** automated — run pytest targeting Board Management in a headless environment and confirm return code 0 with no Tkinter errors.
+- **INFRA-001.2-S1:** automated assertion that no board data is written to disk during a session. Architectural inspection confirms the absence of persistence calls.
+- **INFRA-001.2-S2:** manual verification that relaunching the application starts with a fresh board and no residual data file from the previous session.
+- **INFRA-001.3-S1:** development-time verification that a diagnostic message appears in the console for a successful board creation.
+- **INFRA-001.3-S2:** development-time verification that an injected error propagates as an unsuppressed exception.
+
+---
+
+## Project-specific Decisions
+
+- Mine placement uses Python's standard library random module or equivalent. The specific randomisation method is an implementation decision, not an architecture requirement.
+- The representation of a mine cell's adjacent count field (None, sentinel value, or inaccessible) is an implementation decision to be confirmed during development. The architectural requirement is unambiguous distinguishability from a zero-count safe cell (architecture/12-glossary.md — Adjacent Mine Count, Safe Cell).
+- Emitting a diagnostic message on successful board creation is an approved project-specific development practice. The message content and format are implementation decisions.
+- No deployment, runtime or storage infrastructure beyond what is established in GAME-INFRA-001.1 and GAME-INFRA-001.2 is introduced by this story.
+- The event handling infrastructure category does not apply. Board Management has no event-driven responsibilities.
+- Grid parameter validation (mine count zero, mine count equals or exceeds total cell count) is assigned to Game Logic by the architecture (architecture/11-risks-and-technical-debts.md — R-4: No Input Sanitisation for Grid Parameters). That requirement will be covered by the appropriate GAME story.
+
+---
+
+## Bundle Summary
+
+| Item | Count |
+|---|---|
+| Original stories | 1 |
+| FE sub-stories | 0 (not applicable — reason stated) |
+| BE sub-stories | 2 |
+| INFRA sub-stories | 3 |
+| Total scenarios | 15 |
+
+Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 1 (BOARD-INFRA-001.1) + 2 (BOARD-INFRA-001.2) + 2 (BOARD-INFRA-001.3) = 15.
+
+---
+
+# BOARD-STORY-002: Cell state management
+
+**Story ID:** BOARD-STORY-002
+**Domain:** BOARD
+**Priority:** Supporting
+**Dependencies:** BOARD-STORY-001
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
+- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation
+- architecture/12-glossary.md — Cell, Flag, Reveal
+- architecture/diagrams/seq-flag-cell.puml
+- architecture/diagrams/seq-reveal-safe.puml
+
+## Original Story
+
+AS A developer
+I WANT Board Management to record and return the current state of each cell — hidden, revealed or flagged — accurately
+SO THAT Game Logic can read cell state and update it in response to player actions.
+
+### SCENARIO 1: A newly created board has all cells in the hidden state
+
+**Scenario ID:** BOARD-STORY-002-S1
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/12-glossary.md — Cell
+
+**GIVEN**
+* A 3×3 board has been created with a valid mine count.
+
+**WHEN**
+* Every cell on the board is queried for its state.
+
+**THEN**
+* Every cell reports a state of hidden.
+* No cell reports a state of revealed or flagged.
+
+### SCENARIO 2: Marking a hidden cell as revealed changes its state to revealed
+
+**Scenario ID:** BOARD-STORY-002-S2
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
+- architecture/12-glossary.md — Cell, Reveal
+- architecture/diagrams/seq-reveal-safe.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (0,0) is hidden.
+
+**WHEN**
+* Board Management marks the cell at (0,0) as revealed.
+
+**THEN**
+* The cell at (0,0) reports a state of revealed.
+* No other cell state is changed.
+
+### SCENARIO 3: Marking a hidden cell as flagged changes its state to flagged
+
+**Scenario ID:** BOARD-STORY-002-S3
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- architecture/12-glossary.md — Cell, Flag
+- architecture/diagrams/seq-flag-cell.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (1,2) is hidden.
+
+**WHEN**
+* Board Management marks the cell at (1,2) as flagged.
+
+**THEN**
+* The cell at (1,2) reports a state of flagged.
+* No other cell state is changed.
+
+### SCENARIO 4: Clearing a flag on a flagged cell returns it to hidden
+
+**Scenario ID:** BOARD-STORY-002-S4
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- architecture/12-glossary.md — Cell, Flag
+- architecture/diagrams/seq-flag-cell.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (1,2) is flagged.
+
+**WHEN**
+* Board Management clears the flag on the cell at (1,2).
+
+**THEN**
+* The cell at (1,2) reports a state of hidden.
+* No other cell state is changed.
+
+### SCENARIO 5: Cell states are mutually exclusive
+
+**Scenario ID:** BOARD-STORY-002-S5
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/12-glossary.md — Cell
+
+**GIVEN**
+* A 3×3 board has been created.
+* Board Management has marked (0,0) as revealed, (0,1) as flagged, and (0,2) remains hidden.
+
+**WHEN**
+* Each of those three cells is queried for its state.
+
+**THEN**
+* (0,0) reports exactly the state revealed and not flagged or hidden.
+* (0,1) reports exactly the state flagged and not revealed or hidden.
+* (0,2) reports exactly the state hidden and not revealed or flagged.
+
+---
+
+## FE Sub-stories
+
+**FE sub-stories are not applicable to BOARD-STORY-002.**
+
+Board Management has no dependency on the User Interface and no presentation responsibility (architecture/02-constraints.md — TC-4, SC-3; architecture/05-building-block-view.md — Board Management). Cell state is read by the UI only through Game Logic. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
+
+---
+
+## BOARD-BE-002.1: Cell state read and write operations
+
+**Story ID:** BOARD-BE-002.1
+**Parent Story:** BOARD-STORY-002
+**Dependencies:** BOARD-STORY-001
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
+- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation, Testing
+- architecture/12-glossary.md — Cell, Flag, Reveal
+- architecture/diagrams/seq-reveal-safe.puml
+- architecture/diagrams/seq-flag-cell.puml
+
+AS A developer
+I WANT Board Management to expose operations that mark a cell as revealed, mark a cell as flagged, and clear a flag on a cell
+SO THAT Game Logic can update individual cell states as it processes player actions.
+
+**Architecture note:** Board Management stores and returns cell state as instructed by Game Logic. It does not decide whether a player action is permitted — that responsibility belongs to Game Logic and the User Interface (architecture/08-cross-cutting-concepts.md — Input Validation, Separation of Concerns). These scenarios verify the storage operations in isolation, not the game rules that govern when they are called.
+
+### SCENARIO 1: Marking a hidden cell as revealed
+
+**Scenario ID:** BOARD-BE-002.1-S1
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
+- architecture/diagrams/seq-reveal-safe.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (0,0) is hidden.
+* No Tkinter window is open.
+
+**WHEN**
+* Board Management marks the cell at (0,0) as revealed.
+
+**THEN**
+* The cell at (0,0) reports a state of revealed.
+* No other cell state is changed.
+
+### SCENARIO 2: Marking a hidden cell as flagged
+
+**Scenario ID:** BOARD-BE-002.1-S2
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- architecture/diagrams/seq-flag-cell.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (1,2) is hidden.
+* No Tkinter window is open.
+
+**WHEN**
+* Board Management marks the cell at (1,2) as flagged.
+
+**THEN**
+* The cell at (1,2) reports a state of flagged.
+* No other cell state is changed.
+
+### SCENARIO 3: Clearing a flag returns the cell to hidden
+
+**Scenario ID:** BOARD-BE-002.1-S3
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- architecture/diagrams/seq-flag-cell.puml
+
+**GIVEN**
+* A 3×3 board has been created.
+* The cell at (1,2) is flagged.
+* No Tkinter window is open.
+
+**WHEN**
+* Board Management clears the flag on the cell at (1,2).
+
+**THEN**
+* The cell at (1,2) reports a state of hidden.
+* No other cell state is changed.
+
+### SCENARIO 4: Querying any cell on a new board returns hidden
+
+**Scenario ID:** BOARD-BE-002.1-S4
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/12-glossary.md — Cell
+
+**GIVEN**
+* A 3×3 board has been created with a valid mine count.
+* No state-change operations have been performed.
+* No Tkinter window is open.
+
+**WHEN**
+* Every cell on the board is queried for its state.
+
+**THEN**
+* Every cell reports a state of hidden.
+* No cell reports revealed or flagged.
+
+### SCENARIO 5: Cell states are mutually exclusive after a sequence of operations
+
+**Scenario ID:** BOARD-BE-002.1-S5
+
+**Architecture References:**
+- architecture/05-building-block-view.md — Board Management
+- architecture/12-glossary.md — Cell
+
+**GIVEN**
+* A 3×3 board has been created.
+* Board Management has marked (0,0) as revealed, (0,1) as flagged, and (0,2) remains hidden.
+* No Tkinter window is open.
+
+**WHEN**
+* Each of those three cells is queried for its state.
+
+**THEN**
+* (0,0) reports exactly revealed and not flagged or hidden.
+* (0,1) reports exactly flagged and not revealed or hidden.
+* (0,2) reports exactly hidden and not revealed or flagged.
+
+---
+
+## BOARD-INFRA-002.1: Headless unit test execution for cell state operations
+
+**Story ID:** BOARD-INFRA-002.1
+**Parent Story:** BOARD-STORY-002
+**Dependencies:** None
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-4
+- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/08-cross-cutting-concepts.md — Testing
+- architecture/10-quality-requirements.md — QT-1
+
+AS A developer
+I WANT to run Board Management cell state tests from the command line without a display environment
+SO THAT cell state operations can be verified headlessly alongside the existing Board Management test suite.
+
+### SCENARIO 1: Cell state tests pass without a graphical display
+
+**Scenario ID:** BOARD-INFRA-002.1-S1
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-4
+- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/08-cross-cutting-concepts.md — Testing
+- architecture/10-quality-requirements.md — QT-1
+
+**GIVEN**
+* Python and pytest are installed.
+* No display environment is available.
+* The Board Management module is present.
+
+**WHEN**
+* A developer runs pytest targeting the Board Management cell state tests.
+
+**THEN**
+* All cell state tests execute and pass.
+* No Tkinter window is opened.
+* No display-related error is raised.
+* The pytest process exits with return code 0.
+
+**Deployment note:** The local Python runtime, in-memory board state and development diagnostics infrastructure are shared with GAME-INFRA-001.1, GAME-INFRA-001.2, BOARD-INFRA-001.1, BOARD-INFRA-001.2 and BOARD-INFRA-001.3. This sub-story does not re-specify any of those. It confirms that the cell state scenarios in BOARD-STORY-002 are exercisable headlessly, consistent with TC-4 and QT-1.
+
+**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All cell state operations are synchronous method calls from Game Logic (architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling and monitoring infrastructure categories do not introduce new requirements for this story beyond what is already established in BOARD-INFRA-001.3.
+
+---
+
+## Verification Approach
+
+- **Original story scenarios:** verified through component-level pytest tests that exercise the Board Management interface directly, without a GUI. Acceptance of the original story is established when the corresponding BE unit tests pass, confirming that Board Management stores and returns cell state correctly.
+- **BE scenarios:** automated pytest unit tests without a GUI. Tests create a board, apply state-change operations and assert exact cell states using the Board Management interface (architecture/10-quality-requirements.md — QT-1).
+- **INFRA-002.1:** automated — run pytest targeting Board Management cell state tests in a headless environment and confirm return code 0 with no Tkinter errors.
+
+---
+
+## Project-specific Decisions
+
+- The exact representation of cell state — an enum, a set of boolean attributes, a string constant, or another form — is an implementation decision to be confirmed during development. The requirement is that the three states (hidden, revealed, flagged) are mutually exclusive and unambiguously distinguishable.
+- No deployment, runtime, storage or messaging infrastructure beyond what is established in existing approved BOARD and GAME INFRA sub-stories is introduced by this story.
+- The event handling and monitoring infrastructure categories do not apply. Board Management has no event-driven responsibilities, and no new diagnostic behaviour specific to cell state operations is required beyond what is established in BOARD-INFRA-001.3.
+
+---
+
+## Bundle Summary
+
+| Item | Count |
+|---|---|
+| Original stories | 1 |
+| FE sub-stories | 0 (not applicable — reason stated) |
+| BE sub-stories | 1 |
+| INFRA sub-stories | 1 |
+| Total scenarios | 11 |
+
+Scenario breakdown: 5 original + 5 (BOARD-BE-002.1) + 1 (BOARD-INFRA-002.1) = 11.
+
+---
+
+# BOARD-STORY-003: Board coordinate and bounds validation
+
+**Story ID:** BOARD-STORY-003\
+**Domain:** BOARD · **Priority:** Supporting · **Status:** Approved\
+**Dependencies:** `BOARD-STORY-001`\
+**Verification prerequisite:** `BOARD-STORY-002` supplies the existing cell-state operations used in mutation checks.
+
+**Architecture References:**
+- `architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions
+- `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling
+- `architecture/12-glossary.md` — Board; Cell
+
+## Original Story
+
+AS A developer\
+I WANT Board Management to accept in-bounds cell coordinates and reject out-of-bounds internal access\
+SO THAT a caller mistake is detected instead of silently reading or changing the wrong cell.
+
+### SCENARIO 1: Valid coordinates address the intended cell
+
+**Scenario ID:** `BOARD-STORY-003-S1`\
+**Architecture References:** `architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation.
+
+**GIVEN** an initialized board with known cell data and a valid interior, edge, or corner coordinate\
+**WHEN** an internal caller reads the cell or requests an applicable cell-state update\
+**THEN** the read returns data for the addressed cell, and an update changes only that cell as requested. Neither operation raises a bounds exception.
+
+### SCENARIO 2: Invalid internal access fails without changing the board
+
+**Scenario ID:** `BOARD-STORY-003-S2`\
+**Architecture References:** `architecture/05-building-block-view.md` — Board Management; `architecture/08-cross-cutting-concepts.md` — Error Handling.
+
+**GIVEN** an initialized board with known state and an out-of-bounds row, column, or both\
+**WHEN** an internal caller attempts a cell read or update at that coordinate\
+**THEN** the caller receives an exception, no cell data is returned for an invalid read, and an invalid update leaves the board unchanged.
+
+## FE — Not applicable
+
+The UI continues to translate and filter player events and never calls Board Management directly. Game Logic checks that actions are applicable and ensures coordinates are valid before calling Board Management. Board Management checks its own grid bounds; it does not interpret player input or decide whether moves are legal. Exceptions here indicate internal programming errors, not ordinary ignored player actions. No UI feedback or new API is required (`architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling).
+
+## BOARD-BE-003.1 — Enforce bounds on existing cell access
+
+**Story ID:** BOARD-BE-003.1\
+**Parent Story:** `BOARD-STORY-003`\
+**Dependencies:** `BOARD-STORY-001`\
+**Verification prerequisite:** `BOARD-BE-002.1` supplies the cell-state operations exercised in the mutation cases.\
+**Architecture References:** `architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling; `architecture/diagrams/seq-reveal-safe.puml`; `architecture/diagrams/seq-flag-cell.puml`.
+
+AS A developer\
+I WANT existing cell reads and updates to respect the current board’s row and column limits\
+SO THAT an invalid coordinate cannot be treated as another cell.
+
+### SCENARIO 1: First and last rows and columns are valid
+
+**Scenario ID:** `BOARD-BE-003.1-S1`\
+**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Input Validation; `architecture/12-glossary.md` — Board; Cell.
+
+**GIVEN** an initialized 3-row × 5-column board with known cell data\
+**WHEN** existing cell reads and applicable updates are exercised independently at `(0,0)`, `(0,4)`, `(2,0)`, `(2,4)`, `(0,2)`, `(2,2)`, `(1,0)`, `(1,4)`, and `(1,3)`\
+**THEN** each read returns the expected cell data, and each update changes only the addressed cell to the requested state without a bounds exception.
+
+### SCENARIO 2: Invalid reads raise rather than returning a different cell
+
+**Scenario ID:** `BOARD-BE-003.1-S2`\
+**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Error Handling.
+
+**GIVEN** an initialized 3-row × 5-column board\
+**WHEN** a cell read is attempted separately for each `(row, column)` case: negative row `(-1,2)`, negative column `(1,-1)`, row at the limit `(3,2)`, column at the limit `(1,5)`, row beyond the limit `(4,2)`, column beyond the limit `(1,6)`, and both axes invalid `(-1,5)`\
+**THEN** each call raises an exception to the caller rather than returning a cell through wraparound or any other substitution. No exception class or message is prescribed.
+
+### SCENARIO 3: Invalid updates leave the entire board unchanged
+
+**Scenario ID:** `BOARD-BE-003.1-S3`\
+**Architecture References:** `architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Error Handling.
+
+**GIVEN** an initialized 3-row × 5-column board with known dimensions, mine positions, safe-cell counts, and a mix of hidden, revealed, and flagged cells\
+**WHEN** each existing update (mark revealed, mark flagged, clear flag) is attempted independently for every invalid coordinate in `BOARD-BE-003.1-S2`\
+**THEN** each call raises an exception, and a before-and-after comparison confirms that dimensions, mine positions, safe-cell counts, and every cell’s state are unchanged.
+
+## BOARD-INFRA-003.1 — Verify bounds failures in the local Python runtime
+
+**Story ID:** BOARD-INFRA-003.1\
+**Parent Story:** `BOARD-STORY-003`\
+**Dependencies:** `BOARD-BE-003.1`; reuses `BOARD-INFRA-001.1`, `BOARD-INFRA-001.2`, and `BOARD-INFRA-001.3`.\
+**Architecture References:** `architecture/02-constraints.md` — TC-4, SC-4; `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `architecture/08-cross-cutting-concepts.md` — Testing; Error Handling; Logging; `architecture/10-quality-requirements.md` — QT-1.
+
+AS A developer\
+I WANT to verify and diagnose bounds failures locally without launching the UI\
+SO THAT internal coordinate errors can be reproduced in a headless environment.
+
+### SCENARIO 1: Bounds tests run headlessly
+
+**Scenario ID:** `BOARD-INFRA-003.1-S1`\
+**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/10-quality-requirements.md` — QT-1.
+
+**GIVEN** the local Python and pytest environment has no display\
+**WHEN** the bounds tests run against an in-memory board\
+**THEN** all bounds cases execute and pass without opening a Tkinter window or requiring persistent storage.
+
+### SCENARIO 2: An uncaught bounds failure is visible locally
+
+**Scenario ID:** `BOARD-INFRA-003.1-S2`\
+**Architecture References:** `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/08-cross-cutting-concepts.md` — Error Handling; Logging.
+
+**GIVEN** a local development run with an initialized in-memory board and no handler intercepting the exception\
+**WHEN** an internal caller accesses an out-of-bounds coordinate through an existing synchronous Board operation\
+**THEN** the Python process terminates with a local traceback and requires no external reporting service.
+
+## Verification and traceability
+
+- Use headless pytest with fixed rectangular fixtures for the Original and BE scenarios. Compare observable board state after each rejected mutation. Inspect the call paths to confirm that Game Logic supplies valid coordinates and that the UI never calls Board Management directly.
+- The INFRA scenarios reuse the local runtime, in-memory storage, and exception diagnostics. Calls are synchronous; no new event handling, persistence, or monitoring infrastructure is needed.
+- **Direct coverage:** `architecture/08-cross-cutting-concepts.md` — Input Validation and Error Handling for grid bounds; `architecture/10-quality-requirements.md` — QT-1 for this bundle’s tests. **Indirect coverage:** bounds protection supports reveal and flagging (`architecture/01-introduction-and-goals.md` — FG-2 and FG-4) and session reliability (`architecture/10-quality-requirements.md` — QR-1). Direct QR-1 verification requires playing from startup to a win or loss and observing no crashes, freezes, or incorrect displayed cell states throughout. It is not established by these tests.
+- **Scope clarification:** `architecture/11-risks-and-technical-debts.md` — R-4 concerns grid dimensions and mine count at setup, not cell coordinates. It remains a Game Logic responsibility and is not verified here.
