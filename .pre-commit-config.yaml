@@ -61,3 +61,9 @@ repos:
         language: system
         files: '\.puml$'
         pass_filenames: false
+      - id: docker-test
+        name: Docker Tests
+        entry: bash scripts/hooks/docker-test.sh
+        language: system
+        pass_filenames: false
+        files: '(^src/|^tests/|^Dockerfile$|^requirements\.txt$)'

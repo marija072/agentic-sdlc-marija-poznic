@@ -102,6 +102,10 @@ Rules:
 - Keep PRs small and focused (one feature or fix).
 - Link to the issue with Closes #N.
 - Only add reviewers after CI/CD checks pass.
+- If CI/CD checks are not configured or are not applicable to the changes, report this explicitly before requesting review.
+- If course instructions explicitly defer full test verification to a later module, instructor review may be requested with explicit user approval and a clear explanation of the incomplete verification in the PR.
+- Never report missing, skipped, or unsuccessful checks as passed.
+- Do not request review while unexpected build errors or actual test failures remain unresolved.
 - Never force-push during review.
 
 ## Rules
