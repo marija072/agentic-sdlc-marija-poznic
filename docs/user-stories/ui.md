@@ -83,7 +83,7 @@ This verifies the sequence at the UI–Game Logic boundary. The individual revea
 
 **Story ID:** UI-INFRA-001.1\
 **Parent Story:** `UI-STORY-001`\
-**Dependencies:** Reuses `GAME-INFRA-001.1`–`GAME-INFRA-001.4` and `GAME-INFRA-002.2`.\
+**Dependencies:** Reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment; reuses `GAME-INFRA-001.1`–`GAME-INFRA-001.4` and `GAME-INFRA-002.2` for local runtime, in-memory state, event handling and diagnostics.\
 **Architecture references:** `architecture/07-deployment-view.md` — Runtime Structure; Relationship Between Application, Python Runtime, and Operating System; `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/11-risks-and-technical-debts.md` — TD-3: UI Not Covered by Automated Tests.
 
 AS A developer\
@@ -99,7 +99,7 @@ SO THAT the UI event path is checked where it actually runs.
 **WHEN** a tester performs the clicks in `UI-STORY-001-S1` using the desktop mouse\
 **THEN** the existing Tkinter event loop delivers both clicks and the same application window shows their results in order, without restarting the process or using an external service.
 
-**Infrastructure scope:** Reuse local deployment, in-memory state, synchronous event handling, and existing diagnostics. No new persistent storage, messaging, monitoring, or GUI automation is required.
+**Infrastructure scope:** The BE sequence (`UI-BE-001.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). GUI verification of the Original and FE scenarios is manual on the local desktop — Docker provides no display and the UI layer is not covered by automated tests (TD-3). Reuse local deployment, in-memory state, synchronous event handling, and existing diagnostics. No new persistent storage, messaging, monitoring, or GUI automation is required.
 
 ## Verification and coverage
 
@@ -186,7 +186,7 @@ This adds coverage for flags in the existing loss result, not a new game rule or
 
 **Story ID:** UI-INFRA-002.1\
 **Parent Story:** `UI-STORY-002`\
-**Dependencies:** Reuses `UI-INFRA-001.1`.\
+**Dependencies:** Reuses `UI-INFRA-001.1`; reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment.\
 **Architecture references:** `architecture/07-deployment-view.md` — Runtime Structure; Relationship Between Application, Python Runtime, and Operating System; `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/11-risks-and-technical-debts.md` — TD-3: UI Not Covered by Automated Tests.
 
 AS A developer\
@@ -202,7 +202,7 @@ SO THAT I can check what a player actually sees, not just the state returned by 
 **WHEN** a tester inspects the active board and then reveals the unflagged mine\
 **THEN** the same window shows the transition from concealed mines to visible mine positions and a loss message. The check uses the existing event loop and in-memory game, without restarting the process or requiring GUI automation or external services.
 
-**Infrastructure scope:** No new deployment, storage, event handling, or diagnostics are required.
+**Infrastructure scope:** The BE loss-result case (`UI-BE-002.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). Visual state verification of the Original and FE scenarios is manual on the local desktop — Docker provides no display and the UI layer is not covered by automated tests (TD-3). No new deployment, storage, event handling, or diagnostics are required.
 
 ## Verification and coverage
 

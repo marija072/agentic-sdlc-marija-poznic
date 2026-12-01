@@ -152,6 +152,15 @@ their tests implemented.
 > not implementation progress. A bundle is approved when its story, sub-stories
 > and scenarios have been reviewed and explicitly approved. No application code
 > has been implemented or verified.
+>
+> **Shared Docker infrastructure:** `BOARD-INFRA-001.1` defines the shared
+> Docker build-and-test environment for the entire project. It covers building
+> the image with `docker build -t kata-tests .`, running the full automated test
+> suite with `docker run --rm kata-tests`, and GitHub Actions CI verification.
+> All other INFRA sub-stories that require automated test execution reference
+> `BOARD-INFRA-001.1` rather than repeating these requirements. GUI-specific
+> verification is performed manually in the local desktop environment; Docker
+> does not provide a display.
 
 ---
 

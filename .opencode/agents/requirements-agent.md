@@ -162,7 +162,7 @@ Every original story must include one or more relevant INFRA sub-stories. Evalua
 
 Infrastructure adaptation rules:
 - Include deployment, data storage and observability requirements relevant to the story. Include event handling when applicable.
-- Do not assume that every system requires a server, database, Docker container, cloud service, message broker or external monitoring service.
+- Docker is mandatory for the local build and automated test environment of this kata project. Do not introduce servers, databases, cloud services, message brokers or external monitoring services unless required by the approved architecture.
 - For a local desktop application, local process execution, in-memory state, GUI event handling and local diagnostics may satisfy the infrastructure requirements.
 - For a distributed or web-based system, derive infrastructure requirements from its documented deployment and communication model.
 - Respect all technical constraints, scope constraints and architectural decisions.
@@ -170,6 +170,43 @@ Infrastructure adaptation rules:
 - Do not duplicate infrastructure implementations merely to satisfy a category checklist.
 - Explain why a category is not applicable when the architecture or story does not require it.
 - Every INFRA sub-story must have a parent reference, architecture references and testable GIVEN-WHEN-THEN scenarios.
+
+### Mandatory Docker Infrastructure for the Kata
+
+For this kata project, generate INFRA sub-stories that cover:
+
+- Building the Docker image using the existing Dockerfile and Python 3.12 slim base image.
+- Installing project dependencies from requirements.txt inside the Docker image.
+- Providing a project structure with src/ and tests/ directories that supports pytest test discovery.
+- Building the image locally using `docker build -t kata-tests .`.
+- Running the automated test suite using `docker run --rm kata-tests`.
+- Successful test execution inside Docker with exit code 0.
+- Successful build and test execution through the GitHub Actions CI pipeline.
+
+Infrastructure constraints:
+
+- The deployment target for automated build and test verification is local Docker.
+- Do not generate AWS Lambda, DynamoDB, SAM, CloudFormation or other cloud infrastructure requirements.
+- Docker provides a reproducible development and testing environment.
+- Preserve the approved local Python/Tkinter desktop application architecture.
+- Board Management and Game Logic tests must run headlessly without requiring a graphical display.
+- GUI-specific verification may be performed manually in the local desktop environment.
+- Define shared Docker infrastructure once and reference it from other relevant stories.
+- Never treat an empty test suite or pytest exit code 5 as successful test execution.
+
+### Targeted INFRA Regeneration
+
+When explicitly requested to regenerate INFRA sub-stories:
+
+- Read the existing approved user stories and relevant architecture documentation.
+- Update only INFRA sub-stories affected by the Docker requirements.
+- Preserve approved Original, BE and FE stories and their scenarios.
+- Preserve existing story IDs, priorities and dependencies wherever possible.
+- Retain relevant in-memory storage, event handling and observability requirements.
+- Update related infrastructure references, verification sections and inventory counts only when necessary.
+- Do not regenerate unaffected stories.
+- Present proposed changes for user approval according to the existing approval workflow.
+- Do not modify application source code, tests, Dockerfiles or CI workflows during requirements regeneration.
 
 ## Architecture Reference Rules
 
