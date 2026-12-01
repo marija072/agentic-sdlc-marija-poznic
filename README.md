@@ -10,3 +10,22 @@ This repository contains the course project for **Agentic SDLC: Building a Softw
 - [ ] Module 4: CI/CD — deployment pipeline agent
 - [ ] Module 5: TDD/BDD — multi-agent test system
 - [ ] Module 6: Final Project — individual kata using all agents
+
+## Module 4: CI/CD
+
+The CI/CD infrastructure for the Minesweeper kata includes:
+
+- CI/CD agent configurations for Kiro and OpenCode.
+- Docker-based Python 3.12 build and test environment.
+- GitHub Actions workflow with push and pull request triggers, path filtering, and minimal permissions.
+- Docker-based pre-commit testing hook.
+
+### Verification Status
+
+- Docker image built successfully.
+- Pytest ran inside the Docker container and collected no tests (exit code 5).
+- Docker pre-commit hook configured and verified.
+- The hook correctly blocks commits when pytest returns a non-zero exit code.
+- GitHub Actions verification pending.
+
+Full test execution and pipeline verification are deferred until Module 5, when the kata implementation and tests become available.
