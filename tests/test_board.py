@@ -1,6 +1,27 @@
 from src.board import Board
 
 
+def test_board_be_001_2_s1_fully_enclosed_safe_cell_reports_correct_adjacent_count(
+    monkeypatch,
+):
+    # GIVEN
+    # A 3×3 board with mines fixed at (0,0), (0,2) and (2,1).
+    # random.sample is patched to place mines at those exact positions.
+    # The safe cell at (1,1) is adjacent to all three mines.
+    def fixed_sample(population, k):
+        grid_flat = list(population)
+        # grid_flat index = row * columns + col, columns = 3
+        return [grid_flat[0 * 3 + 0], grid_flat[0 * 3 + 2], grid_flat[2 * 3 + 1]]
+
+    monkeypatch.setattr("src.board.random.sample", fixed_sample)
+
+    # WHEN
+    board = Board(3, 3, 3)
+
+    # THEN
+    assert board.grid[1][1].adjacent_mine_count == 3
+
+
 def test_board_be_001_1_s1_board_created_with_correct_dimensions_and_mine_count():
     # GIVEN
     rows = 3
