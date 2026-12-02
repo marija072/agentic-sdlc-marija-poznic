@@ -4,8 +4,8 @@
   "prompt": "file://./tdd-bdd-prompt.md",
   "tools": [
     "read",
-    "write",
-    "shell"
+    "shell",
+    "write"
   ],
   "allowedTools": [
     "read"
@@ -13,12 +13,33 @@
   "resources": [
     "file://docs/user-stories/**/*.md"
   ],
-  "hooks": {
-    "postToolUse": [
-      {
-        "matcher": "fs_write",
+  "hooks": [
+    {
+      "name": "postToolUse-0",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "python -m pytest tests/ -v --tb=short"
+      },
+      "timeout": 10
+    }
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
       }
     ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:096425222722f0620bb324472c35739100c2bbef3bcb3a935f43eec1e63b19ed",
+    "source": "sha256:2739466f609ceedb151bae86e7e8e31b9296655e16c815c245530a2d0693402d"
   }
 }
