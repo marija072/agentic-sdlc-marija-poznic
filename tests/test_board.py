@@ -1,6 +1,30 @@
 from src.board import Board
 
 
+def test_board_be_001_2_s4_mine_cell_distinguishable_from_zero_count_safe_cell(
+    monkeypatch,
+):
+    # GIVEN
+    # 3×3 board with a single mine at (0,0). Safe cell at (2,2) has count 0.
+    def fixed_sample(population, k):
+        return [list(population)[0]]
+
+    monkeypatch.setattr("src.board.random.sample", fixed_sample)
+
+    # WHEN
+    board = Board(3, 3, 1)
+
+    # THEN
+    mine_cell = board.grid[0][0]
+    safe_cell = board.grid[2][2]
+
+    assert mine_cell.is_mine is True
+    assert safe_cell.is_mine is False
+    assert mine_cell.adjacent_mine_count is None
+    assert safe_cell.adjacent_mine_count == 0
+    assert mine_cell.adjacent_mine_count != safe_cell.adjacent_mine_count
+
+
 def test_board_be_001_2_s3_corner_and_edge_cells_report_correct_adjacent_counts(
     monkeypatch,
 ):
