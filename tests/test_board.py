@@ -1,6 +1,27 @@
 from src.board import Board
 
 
+def test_board_be_001_2_s3_corner_and_edge_cells_report_correct_adjacent_counts(
+    monkeypatch,
+):
+    # GIVEN
+    # 3×3 board with a single mine at (0,0).
+    def fixed_sample(population, k):
+        grid_flat = list(population)
+        return [grid_flat[0]]
+
+    monkeypatch.setattr("src.board.random.sample", fixed_sample)
+
+    # WHEN
+    board = Board(3, 3, 1)
+
+    # THEN
+    assert board.grid[0][1].adjacent_mine_count == 1  # edge
+    assert board.grid[1][0].adjacent_mine_count == 1  # edge
+    assert board.grid[1][1].adjacent_mine_count == 1  # inner
+    assert board.grid[2][2].adjacent_mine_count == 0  # far corner
+
+
 def test_board_be_001_2_s2_isolated_safe_cell_reports_zero_adjacent_count(monkeypatch):
     # GIVEN
     # 5×5 board with mines at (3,3), (3,4), (4,3), (4,4).
