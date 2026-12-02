@@ -1,6 +1,28 @@
 from src.board import Board
 
 
+def test_board_be_001_2_s2_isolated_safe_cell_reports_zero_adjacent_count(monkeypatch):
+    # GIVEN
+    # 5×5 board with mines at (3,3), (3,4), (4,3), (4,4).
+    # The safe cell at (0,0) has no mine neighbours.
+    def fixed_sample(population, k):
+        grid_flat = list(population)
+        return [
+            grid_flat[3 * 5 + 3],
+            grid_flat[3 * 5 + 4],
+            grid_flat[4 * 5 + 3],
+            grid_flat[4 * 5 + 4],
+        ]
+
+    monkeypatch.setattr("src.board.random.sample", fixed_sample)
+
+    # WHEN
+    board = Board(5, 5, 4)
+
+    # THEN
+    assert board.grid[0][0].adjacent_mine_count == 0
+
+
 def test_board_be_001_2_s1_fully_enclosed_safe_cell_reports_correct_adjacent_count(
     monkeypatch,
 ):
