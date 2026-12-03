@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src import game
 from src.board import Board
 from src.game import new_game
 
@@ -226,3 +227,21 @@ def test_game_be_001_2_s1_new_game_replaces_a_completed_game(completed_status):
     assert current.board is not previous_board
     assert current.status == "IN_PROGRESS"
     assert all(cell.state == "hidden" for row in current.board.grid for cell in row)
+
+
+def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    state = new_game(3, 3, 1)
+
+    # WHEN
+    updated = game.reveal_cell(state, 0, 0)
+
+    # THEN
+    assert updated.board.get_cell(0, 0).adjacent_mine_count == 1
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["revealed", "hidden", "hidden"],
+        ["hidden", "hidden", "hidden"],
+        ["hidden", "hidden", "hidden"],
+    ]
+    assert updated.status == "IN_PROGRESS"

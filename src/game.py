@@ -22,3 +22,10 @@ def new_game(rows: int, columns: int, mine_count: int) -> GameState:
         "Game initialised: %d rows, %d columns, %d mines", rows, columns, mine_count
     )
     return GameState(board=board, status="IN_PROGRESS")
+
+
+def reveal_cell(state: GameState, row: int, column: int) -> GameState:
+    cell = state.board.get_cell(row, column)
+    if not cell.is_mine and cell.adjacent_mine_count > 0:
+        state.board.mark_revealed(row, column)
+    return state
