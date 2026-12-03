@@ -14,6 +14,8 @@ on:
       - '.dockerignore'
       - 'pyproject.toml'
       - '.github/workflows/ci.yml'
+      - 'scripts/hooks/docker-test.sh'
+      - '.pre-commit-config.yaml'
 
   pull_request:
     branches:
@@ -26,6 +28,8 @@ on:
       - '.dockerignore'
       - 'pyproject.toml'
       - '.github/workflows/ci.yml'
+      - 'scripts/hooks/docker-test.sh'
+      - '.pre-commit-config.yaml'
 
 permissions:
   contents: read
@@ -40,6 +44,19 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t kata-tests .
+
+      - name: Verify pytest installed in image (BOARD-INFRA-001.1-S1)
+        run: docker run --rm --entrypoint python kata-tests -m pytest --version
+
+      - name: Verify /app/src and /app/tests exist in image (BOARD-INFRA-001.1-S1)
+        run: |
+          docker run --rm --entrypoint python kata-tests -c "
+          import sys, os
+          missing = [p for p in ['/app/src', '/app/tests'] if not os.path.isdir(p)]
+          if missing:
+              print('Missing directories: ' + ', '.join(missing))
+              sys.exit(1)
+          "
 
       - name: Run tests
         run: docker run --rm kata-tests
