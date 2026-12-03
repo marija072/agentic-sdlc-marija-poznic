@@ -74,3 +74,30 @@ def test_board_story_001_s3_board_counts_edges_and_corners_without_wraparound(
 
     # THEN
     _assert_cell_layout(board, mine_positions, expected_counts)
+
+
+def test_board_story_001_s4_new_board_is_hidden_and_complete():
+    # GIVEN
+    rows, columns, mine_count = 3, 5, 4
+
+    # WHEN
+    board = Board(rows, columns, mine_count)
+
+    # THEN
+    assert (board.rows, board.columns) == (rows, columns)
+    cells = {
+        (row, col): board.get_cell(row, col)
+        for row in range(rows)
+        for col in range(columns)
+    }
+    mines = {position: cell for position, cell in cells.items() if cell.is_mine}
+    assert len(mines) == mine_count
+    assert len({id(cell) for cell in mines.values()}) == mine_count
+    assert all(cell.state == "hidden" for cell in cells.values())
+
+    for (row, col), cell in cells.items():
+        if not cell.is_mine:
+            assert cell.adjacent_mine_count == sum(
+                max(abs(row - mine_row), abs(col - mine_col)) == 1
+                for mine_row, mine_col in mines
+            )
