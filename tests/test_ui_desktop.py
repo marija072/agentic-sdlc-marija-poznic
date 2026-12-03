@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.game import new_game, reveal_cell
+from src.game import new_game, reveal_cell, toggle_flag
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_TKINTER_TESTS") != "1",
@@ -126,6 +126,56 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
             for row, expected in enumerate(expected_rows)
             for column in range(4)
         }
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize(
+    ("initially_flagged", "expected_text"),
+    [(False, "F"), (True, "")],
+    ids=["place-flag", "remove-flag"],
+)
+def test_game_fe_003_1_s1_right_click_toggles_the_flag_once(
+    monkeypatch, initially_flagged, expected_text
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    parameters = (3, 3, 1)
+    state = new_game(*parameters)
+    row, column = 1, 2
+    if initially_flagged:
+        toggle_flag(state, row, column)
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+        cell = window.board_frame.grid_slaves(row=row, column=column)[0]
+        assert cell.cget("text") == ("F" if initially_flagged else "")
+
+        def right_click():
+            try:
+                cell.event_generate("<ButtonPress-3>", x=5, y=5, when="now")
+                cell.event_generate("<ButtonRelease-3>", x=5, y=5, when="now")
+            finally:
+                root.quit()
+
+        # WHEN
+        with patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle:
+            root.after_idle(right_click)
+            root.mainloop()
+        root.update_idletasks()
+
+        # THEN
+        toggle.assert_called_once_with(state, row, column)
+        displayed = window.board_frame.grid_slaves(row=row, column=column)[0]
+        assert displayed.winfo_ismapped()
+        assert displayed.cget("text") == expected_text
+        assert displayed.cget("relief") == "raised"
     finally:
         root.destroy()
 

@@ -1,6 +1,7 @@
 import tkinter as tk
+from functools import partial
 
-from src.game import GameState, new_game
+from src.game import GameState, new_game, toggle_flag
 
 _OUTCOME_MESSAGES = {"LOST": "Game Over", "WON": "You Win!"}
 
@@ -10,14 +11,17 @@ def render_initial_board(parent: tk.Misc, state: GameState) -> None:
     for row in range(rows):
         for column in range(columns):
             count = state.visible_adjacent_mine_count(row, column)
+            mine_visible = state.is_mine_visible(row, column)
             text = "" if count is None else str(count)
-            if state.is_mine_visible(row, column):
+            if mine_visible:
                 text = "*"
+            elif state.is_flag_visible(row, column):
+                text = "F"
             cell = tk.Button(
                 parent,
                 text=text,
                 width=2,
-                relief=tk.SUNKEN if text else tk.RAISED,
+                relief=tk.SUNKEN if count is not None or mine_visible else tk.RAISED,
             )
             cell.grid(row=row, column=column)
 
@@ -41,10 +45,20 @@ class GameWindow:
         self.state = new_game(*self._defaults)
         self._redraw_board()
 
+    def _toggle_flag(self, row: int, column: int, _event: tk.Event) -> None:
+        self.state = toggle_flag(self.state, row, column)
+        self._redraw_board()
+
     def _redraw_board(self) -> None:
         for widget in self.board_frame.winfo_children():
             widget.destroy()
         render_initial_board(self.board_frame, self.state)
+        for cell in self.board_frame.grid_slaves():
+            position = cell.grid_info()
+            cell.bind(
+                "<ButtonRelease-3>",
+                partial(self._toggle_flag, position["row"], position["column"]),
+            )
         message = _OUTCOME_MESSAGES.get(self.state.status)
         if message is not None:
             rows, columns = self.state.dimensions

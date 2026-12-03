@@ -25,6 +25,9 @@ class GameState:
         cell = self.board.get_cell(row, column)
         return cell.is_mine and cell.state == "revealed"
 
+    def is_flag_visible(self, row: int, column: int) -> bool:
+        return self.board.get_cell(row, column).state == "flagged"
+
 
 def new_game(rows: int, columns: int, mine_count: int) -> GameState:
     board = Board(rows, columns, mine_count)
