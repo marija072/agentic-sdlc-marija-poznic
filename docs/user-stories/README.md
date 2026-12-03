@@ -34,23 +34,23 @@ formally specified DDD model.
 
 ### Core Stories (3 of 10 — 30%)
 
-| ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status |
-|----|-------|--------|----------|--------------|------------------------|---------------|
-| BOARD-STORY-001 | Mine placement and adjacent mine count calculation | BOARD | Core | None | Ch.1 FG-5, Ch.2 SC-1 TC-4, Ch.4 The Kata as the Core, Ch.5 Board Management, Ch.8 Testing, Ch.10 QT-1 QT-2 QR-3 | ✅ Approved |
-| GAME-STORY-001 | New game initialisation and restart | GAME | Core | BOARD-STORY-001 | Ch.1 FG-1 FG-8, Ch.6 Scenario 1, Ch.8 Configuration, Ch.10 QU-1 QU-4 | ✅ Approved |
-| GAME-STORY-002 | Cell reveal, cascade, win and loss detection | GAME | Core | BOARD-STORY-001, GAME-STORY-001 | Ch.1 FG-2 FG-3 FG-5 FG-6 FG-7, Ch.6 Scenarios 2 & 3, Ch.10 QU-2 QU-3 QR-1 QR-3 QR-4 | ✅ Approved |
+| ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
+|----|-------|--------|----------|--------------|------------------------|---------------|-------------------------|
+| BOARD-STORY-001 | Mine placement and adjacent mine count calculation | BOARD | Core | None | Ch.1 FG-5, Ch.2 SC-1 TC-4, Ch.4 The Kata as the Core, Ch.5 Board Management, Ch.8 Testing, Ch.10 QT-1 QT-2 QR-3 | ✅ Approved | Board behavior and Docker/CI workflow implemented. Board checks pass; manual desktop verification and CI on the resubmission revision are pending. |
+| GAME-STORY-001 | New game initialisation and restart | GAME | Core | BOARD-STORY-001 | Ch.1 FG-1 FG-8, Ch.6 Scenario 1, Ch.8 Configuration, Ch.10 QU-1 QU-4 | ✅ Approved | Not assessed in this audit |
+| GAME-STORY-002 | Cell reveal, cascade, win and loss detection | GAME | Core | BOARD-STORY-001, GAME-STORY-001 | Ch.1 FG-2 FG-3 FG-5 FG-6 FG-7, Ch.6 Scenarios 2 & 3, Ch.10 QU-2 QU-3 QR-1 QR-3 QR-4 | ✅ Approved | Not assessed in this audit |
 
 ### Supporting Stories (7 of 10)
 
-| ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status |
-|----|-------|--------|----------|--------------|------------------------|---------------|
-| BOARD-STORY-002 | Cell state management | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Separation of Concerns, Ch.12 Cell Flag | ✅ Approved |
-| BOARD-STORY-003 | Board coordinate and bounds validation | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Error Handling | ✅ Approved |
-| GAME-STORY-003 | Cell flagging and unflagging | GAME | Supporting | BOARD-STORY-002, GAME-STORY-001 | Ch.1 FG-4, Ch.6 Scenario 4, Ch.10 QU-5, diagrams/seq-flag-cell.puml | ✅ Approved |
-| GAME-STORY-004 | Post-game input rejection | GAME | Supporting | GAME-STORY-002 | Ch.8 Input Validation, Ch.10 QR-2 | ✅ Approved |
-| GAME-STORY-005 | Component boundary protection | GAME | Supporting | BOARD-STORY-001, GAME-STORY-001 | Ch.2 TC-4, Ch.8 Separation of Concerns, Ch.10 QM-4, Ch.11 R-1 | ✅ Approved |
-| UI-STORY-001 | Board display and player input handling | UI | Supporting | GAME-STORY-001, GAME-STORY-002 | Ch.5 User Interface, Ch.6 all scenarios, Ch.10 QU-1 QU-2 QU-3 QU-4 QU-5 | ✅ Approved |
-| UI-STORY-002 | Visual representation of cell states | UI | Supporting | UI-STORY-001 | Ch.5 User Interface, Ch.10 QU-2 QU-3 QU-5, Ch.12 Cell | ✅ Approved |
+| ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
+|----|-------|--------|----------|--------------|------------------------|---------------|-------------------------|
+| BOARD-STORY-002 | Cell state management | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Separation of Concerns, Ch.12 Cell Flag | ✅ Approved | Not assessed in this audit |
+| BOARD-STORY-003 | Board coordinate and bounds validation | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Error Handling | ✅ Approved | Not assessed in this audit |
+| GAME-STORY-003 | Cell flagging and unflagging | GAME | Supporting | BOARD-STORY-002, GAME-STORY-001 | Ch.1 FG-4, Ch.6 Scenario 4, Ch.10 QU-5, diagrams/seq-flag-cell.puml | ✅ Approved | Not assessed in this audit |
+| GAME-STORY-004 | Post-game input rejection | GAME | Supporting | GAME-STORY-002 | Ch.8 Input Validation, Ch.10 QR-2 | ✅ Approved | Not assessed in this audit |
+| GAME-STORY-005 | Component boundary protection | GAME | Supporting | BOARD-STORY-001, GAME-STORY-001 | Ch.2 TC-4, Ch.8 Separation of Concerns, Ch.10 QM-4, Ch.11 R-1 | ✅ Approved | Not assessed in this audit |
+| UI-STORY-001 | Board display and player input handling | UI | Supporting | GAME-STORY-001, GAME-STORY-002 | Ch.5 User Interface, Ch.6 all scenarios, Ch.10 QU-1 QU-2 QU-3 QU-4 QU-5 | ✅ Approved | Not assessed in this audit |
+| UI-STORY-002 | Visual representation of cell states | UI | Supporting | UI-STORY-001 | Ch.5 User Interface, Ch.10 QU-2 QU-3 QU-5, Ch.12 Cell | ✅ Approved | Not assessed in this audit |
 
 ---
 
@@ -145,13 +145,37 @@ their tests implemented.
 | Approved original story bundles | 10 / 10 |
 | Approved core bundles | 3 / 3 |
 | Approved supporting bundles | 7 / 7 |
-| Core bundle completion | 100% |
-| Overall bundle completion | 100.00% |
+| Core requirements approval | 100% |
+| Overall requirements approval | 100% |
 
 > **Note:** These figures reflect requirements documentation progress only,
 > not implementation progress. A bundle is approved when its story, sub-stories
-> and scenarios have been reviewed and explicitly approved. No application code
-> has been implemented or verified.
+> and scenarios have been reviewed and explicitly approved.
+>
+> **Shared Docker infrastructure:** `BOARD-INFRA-001.1` defines the shared
+> Docker build-and-test environment for the entire project. It covers building
+> the image with `docker build -t kata-tests .`, running the full automated test
+> suite with `docker run --rm kata-tests`, and GitHub Actions CI verification.
+> All other INFRA sub-stories that require automated test execution reference
+> `BOARD-INFRA-001.1` rather than repeating these requirements. GUI-specific
+> verification is performed manually in the local desktop environment; Docker
+> does not provide a display.
+
+### Module 5 verification: BOARD-STORY-001
+
+- **Automated:** [`test_board.py`](../../tests/test_board.py) and
+  [`test_board_story.py`](../../tests/test_board_story.py) cover the BE criteria
+  and all four original scenarios at Board level. The full suite passed locally
+  and in Docker. The infrastructure tests check in-memory state and diagnostics;
+  the restart test exercises separate Python processes, not the desktop app.
+- **CI:** The [published PR checks](https://github.com/marija072/agentic-sdlc-marija-poznic/pull/12/checks)
+  passed at `9b23695`. The four local story-level test commits through `2196ebe`
+  have not run in GitHub Actions yet.
+- **Manual desktop verification pending:** Confirm that the application
+  starts and displays the correct board for `BOARD-STORY-001-S1`–`S4`, and
+  that a desktop relaunch starts with a fresh board without persisted Board
+  data (`BOARD-INFRA-001.2-S2`). These checks require integrated Game Logic
+  and Tkinter; the automated Board checks do not replace them.
 
 ---
 

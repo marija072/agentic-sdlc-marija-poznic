@@ -281,21 +281,21 @@ for WON and LOST.
 
 ---
 
-## GAME-INFRA-001.1: Local application execution
+## GAME-INFRA-001.1: Local application execution and Docker test environment
 
 **Story ID:** GAME-INFRA-001.1
 **Parent Story:** GAME-STORY-001
+**Dependencies:** BOARD-INFRA-001.1 (for Docker-based automated test execution only)
 
 **Architecture References:**
 - architecture/07-deployment-view.md — Deployment Environment
 - architecture/07-deployment-view.md — Runtime Structure
 - architecture/07-deployment-view.md — Starting the Application
+- architecture/08-cross-cutting-concepts.md — Testing
 
 AS A developer
-I WANT the application to run in a local Python
-environment with Tkinter support
-SO THAT the player can start the game without
-external infrastructure.
+I WANT the application to run in a local Python environment with Tkinter support, and the automated tests to run inside Docker
+SO THAT the player can start the game without external infrastructure, and Game Logic tests can be verified reproducibly on any machine.
 
 ### SCENARIO 1: Launch the application locally
 
@@ -319,6 +319,30 @@ external infrastructure.
 * A Tkinter game window opens.
 * The application runs in a single Python process.
 * No server, database or cloud service is required.
+
+### SCENARIO 2: Game initialisation tests run headlessly inside Docker
+
+**Scenario ID:** GAME-INFRA-001.1-S2
+
+**Architecture References:**
+- Chapter 7 — Deployment Environment
+- Chapter 8 — Testing
+- architecture/10-quality-requirements.md — QT-1
+
+**GIVEN**
+* The `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1.
+* No display environment is available inside the container.
+
+**WHEN**
+* The developer runs `docker run --rm kata-tests`
+
+**THEN**
+* pytest discovers and executes the Game Logic initialisation tests under `tests/`.
+* All game initialisation tests execute and pass.
+* No Tkinter window is opened and no display-related error is raised.
+* The container exits with return code 0.
+
+**Deployment note:** Docker provides the reproducible build-and-test environment for automated verification. The local Python/Tkinter runtime (S1) is separate and used for desktop GUI execution only. The Docker build and CI pipeline are defined in BOARD-INFRA-001.1.
 
 ---
 
@@ -491,8 +515,7 @@ local development diagnostics.
 - Original story scenarios: manual end-to-end verification.
 - FE scenarios: manual GUI verification.
 - BE scenarios: automated pytest tests without a GUI.
-- INFRA scenarios: automated checks where practical,
-  supplemented by manual runtime verification.
+- INFRA scenarios: automated checks where practical (Docker test execution via `docker run --rm kata-tests`, referencing BOARD-INFRA-001.1), supplemented by manual runtime verification for local desktop startup and in-memory state.
 
 Scenarios involving WON or LOST must be verified
 for both initial states.
@@ -515,7 +538,7 @@ Original stories: 1
 FE sub-stories: 2
 BE sub-stories: 2
 INFRA sub-stories: 4
-Total scenarios: 13
+Total scenarios: 14
 
 The approved project inventory remains:
 - Total original stories: 10
@@ -1095,11 +1118,11 @@ SO THAT the application correctly terminates a game session and prevents further
 
 ---
 
-## GAME-INFRA-002.1: Headless unit test execution for Game Logic reveal scenarios
+## GAME-INFRA-002.1: Headless test execution for Game Logic reveal scenarios inside Docker
 
 **Story ID:** GAME-INFRA-002.1
 **Parent Story:** GAME-STORY-002
-**Dependencies:** None
+**Dependencies:** BOARD-INFRA-001.1
 
 **Architecture References:**
 - architecture/02-constraints.md — TC-4
@@ -1109,10 +1132,10 @@ SO THAT the application correctly terminates a game session and prevents further
 - architecture/11-risks-and-technical-debts.md — R-2: Tkinter Desktop Environment Dependency
 
 AS A developer
-I WANT to run Game Logic reveal, cascade and outcome tests from the command line without a display environment
-SO THAT the core gameplay rules can be verified headlessly on any machine.
+I WANT to run Game Logic reveal, cascade and outcome tests headlessly inside Docker
+SO THAT the core gameplay rules can be verified reproducibly on any machine without a display.
 
-### SCENARIO 1: Game Logic reveal and outcome tests pass without a graphical display
+### SCENARIO 1: Game Logic reveal and outcome tests pass inside the Docker container without a graphical display
 
 **Scenario ID:** GAME-INFRA-002.1-S1
 
@@ -1123,20 +1146,19 @@ SO THAT the core gameplay rules can be verified headlessly on any machine.
 - architecture/10-quality-requirements.md — QT-1, QT-3
 
 **GIVEN**
-* Python and pytest are installed.
-* No display environment is available.
-* Game Logic and Board Management modules are present.
+* The `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1.
+* No display environment is available inside the container.
 
 **WHEN**
-* A developer runs pytest targeting the Game Logic reveal, cascade and outcome tests.
+* The developer runs `docker run --rm kata-tests`
 
 **THEN**
+* pytest discovers and executes the Game Logic reveal, cascade and outcome tests under `tests/`.
 * All tests execute and pass.
-* No Tkinter window is opened.
-* No display-related error is raised.
-* The pytest process exits with return code 0.
+* No Tkinter window is opened and no display-related error is raised.
+* The container exits with return code 0.
 
-**Deployment note:** The local Python runtime and in-memory game state infrastructure are shared with GAME-INFRA-001.1 and GAME-INFRA-001.2. This sub-story does not re-specify those. It verifies that the reveal and outcome scenarios in GAME-STORY-002 are exercisable headlessly, consistent with TC-4 and QT-3.
+**Deployment note:** The Docker build-and-test environment and CI pipeline are defined in BOARD-INFRA-001.1. In-memory game state is defined in GAME-INFRA-001.2. This sub-story does not re-specify those. It verifies that the reveal and outcome scenarios in GAME-STORY-002 are exercisable headlessly inside Docker, consistent with TC-4 and QT-3.
 
 ---
 
@@ -1187,7 +1209,7 @@ SO THAT Game Logic returns the complete updated game state before the User Inter
 - **QR-1 (`GAME-STORY-002-S6`):** run the win and loss sessions separately on the integrated desktop UI from `UI-STORY-001`. The UI is a verification prerequisite, not an implementation dependency of `GAME-STORY-002`.
 - **BE scenarios:** automated pytest unit tests without a GUI. Tests instantiate Board Management with fixed mine layouts, drive Game Logic through reveal sequences, and assert on resulting cell states, cascade coverage and game state transitions (architecture/10-quality-requirements.md — QT-1, QT-3, QR-3, QR-4).
 - **FE scenarios:** manual GUI verification. The User Interface renders without automated headless testing (architecture/11-risks-and-technical-debts.md — TD-3: UI Not Covered by Automated Tests).
-- **INFRA-002.1:** automated — run pytest targeting Game Logic reveal tests in a headless environment and confirm return code 0 with no Tkinter errors.
+- **INFRA-002.1:** automated — run `docker run --rm kata-tests` after building per BOARD-INFRA-001.1 and confirm exit code 0 with no Tkinter errors.
 - **INFRA-002.2:** architectural inspection confirming the synchronous call model, supplemented by manual desktop verification that the board updates completely after a single player action with no perceptible delay.
 
 ---
@@ -1317,27 +1339,27 @@ SO THAT the same rules apply regardless of how the UI sends the action.
 
 **Reuse:** `BOARD-BE-002.1-S2/S3` already verify storing and clearing flags. `GAME-BE-002.1-S3` verifies direct reveal rejection, and `GAME-BE-002.2-S2` verifies that cascades skip flagged cells. This bundle adds the flag-to-unflag player flow, not another reveal guard. Post-game input remains in `GAME-STORY-004`.
 
-## GAME-INFRA-003.1 — Verify flag toggling in the local runtime
+## GAME-INFRA-003.1 — Verify flag toggling headlessly inside Docker
 
 **Story ID:** GAME-INFRA-003.1\
 **Parent Story:** `GAME-STORY-003`\
-**Dependencies:** `GAME-BE-003.1`; reuses `GAME-INFRA-001.1`–`GAME-INFRA-001.4` and `GAME-INFRA-002.1`\
+**Dependencies:** `GAME-BE-003.1`; reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment and `GAME-INFRA-001.2` for in-memory state.\
 **Architecture References:** `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `architecture/08-cross-cutting-concepts.md` — Testing; Logging; `architecture/10-quality-requirements.md` — QT-1.
 
 AS A developer\
-I WANT flag-rule tests to run headlessly against in-memory state\
-SO THAT I can verify flag behavior without starting the desktop application.
+I WANT flag-rule tests to run headlessly inside Docker against in-memory state\
+SO THAT I can verify flag behavior in the same reproducible environment used for all automated tests.
 
-### SCENARIO 1: Flag-rule tests pass without a display
+### SCENARIO 1: Flag-rule tests pass inside the Docker container without a display
 
 **Scenario ID:** `GAME-INFRA-003.1-S1`\
 **Architecture References:** `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/10-quality-requirements.md` — QT-1.
 
-**GIVEN** Python and pytest are available on a machine with no display\
-**WHEN** the Game Logic flag-rule tests run against an in-memory board\
-**THEN** all cases pass in the local runtime without opening a Tkinter window or requiring persistent storage.
+**GIVEN** the `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1 and no display is available inside the container\
+**WHEN** the developer runs `docker run --rm kata-tests`\
+**THEN** all Game Logic flag-rule test cases pass in the Docker environment without opening a Tkinter window or requiring persistent storage.
 
-**Infrastructure scope:** The existing synchronous UI → Game Logic → Board Management call path handles the right-click and returns state before rendering (`GAME-FE-003.1-S1`). No new deployment, storage, messaging, or diagnostics are required. An ignored right-click is normal input, not an error to report.
+**Infrastructure scope:** The existing synchronous UI → Game Logic → Board Management call path handles the right-click and returns state before rendering (`GAME-FE-003.1-S1`). Docker build, CI, in-memory state, event handling and diagnostics are covered by BOARD-INFRA-001.1, GAME-INFRA-001.2, GAME-INFRA-001.3 and GAME-INFRA-001.4. No new deployment, storage, messaging, or diagnostics are required. An ignored right-click is normal input, not an error to report.
 
 ## Verification approach
 
@@ -1413,27 +1435,27 @@ SO THAT the finished game is protected even if an action bypasses the UI filter.
 **WHEN** it receives reveal and flag-toggle actions directly, testing each action independently at the valid coordinates for each target in that outcome’s row\
 **THEN** it discards the action without delegating it to Board Management or raising an exception. The board and game state are unchanged.
 
-## GAME-INFRA-004.1 — Verify post-game rejection in the local runtime
+## GAME-INFRA-004.1 — Verify post-game rejection headlessly inside Docker
 
 **Story ID:** GAME-INFRA-004.1\
 **Parent Story:** `GAME-STORY-004`\
-**Dependencies:** `GAME-BE-004.1`; reuses the local runtime, in-memory state, and headless testing requirements in `GAME-INFRA-001.1`, `GAME-INFRA-001.2`, and `GAME-INFRA-002.1`.\
+**Dependencies:** `GAME-BE-004.1`; reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment and `GAME-INFRA-001.2` for in-memory state.\
 **Architecture references:** `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `architecture/08-cross-cutting-concepts.md` — Testing; Error Handling; Logging; `architecture/10-quality-requirements.md` — QT-1.
 
 AS A developer\
-I WANT to verify rejection of post-game actions without starting the desktop UI\
-SO THAT both terminal states can be tested in the existing headless suite.
+I WANT to verify rejection of post-game actions headlessly inside Docker\
+SO THAT both terminal states can be tested in the reproducible automated suite.
 
-### SCENARIO 1: Terminal-state rejection tests run headlessly
+### SCENARIO 1: Terminal-state rejection tests run headlessly inside the Docker container
 
 **Scenario ID:** `GAME-INFRA-004.1-S1`\
 **Architecture references:** `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/10-quality-requirements.md` — QT-1.
 
-**GIVEN** a local Python and pytest environment without a display\
-**WHEN** the post-game Game Logic tests run with in-memory boards\
-**THEN** the cases for both terminal states execute and pass without opening a Tkinter window or requiring persistent storage.
+**GIVEN** the `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1 and no display is available inside the container\
+**WHEN** the developer runs `docker run --rm kata-tests`\
+**THEN** the post-game Game Logic test cases for both terminal states execute and pass without opening a Tkinter window or requiring persistent storage.
 
-**Infrastructure scope:** Board clicks use the existing local event loop and synchronous call path. The FE scenario verifies they stop at the UI after game over. No new deployment, storage, messaging, or diagnostics are needed; ignored clicks are not errors.
+**Infrastructure scope:** Docker build, CI, in-memory state, event handling and diagnostics are covered by BOARD-INFRA-001.1, GAME-INFRA-001.2, GAME-INFRA-001.3 and GAME-INFRA-001.4. Board clicks use the existing local event loop and synchronous call path. The FE scenario verifies they stop at the UI after game over. No new deployment, storage, messaging, or diagnostics are needed; ignored clicks are not errors.
 
 ## Verification and coverage
 
@@ -1502,7 +1524,7 @@ SO THAT internal changes do not force unrelated components to change.
 
 **Story ID:** GAME-INFRA-005.1\
 **Parent Story:** `GAME-STORY-005`\
-**Dependencies:** Reuses the local runtime and headless test setup in `GAME-INFRA-001.1` and `GAME-INFRA-002.1`.\
+**Dependencies:** Reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment and `GAME-INFRA-002.1` for the headless test setup.\
 **Architecture references:** `architecture/02-constraints.md` — TC-4; `architecture/05-building-block-view.md` — Testability and Maintainability; `architecture/10-quality-requirements.md` — QM-4; `architecture/11-risks-and-technical-debts.md` — R-1: Component Boundary Erosion.
 
 AS A developer\
@@ -1518,7 +1540,7 @@ SO THAT Board Management and Game Logic remain testable without a display.
 **WHEN** the change is reviewed or checked by static analysis\
 **THEN** each logic-component import is flagged as a TC-4 violation, while the UI-only import is not flagged by this rule.
 
-**Infrastructure scope:** Reuse the local Python runtime and in-memory board. The existing synchronous call path is unchanged; no new event handling, persistence, runtime monitoring, or CI service is required. Findings are reported through the review or static check.
+**Infrastructure scope:** Reuse the Docker build-and-test environment (BOARD-INFRA-001.1) and in-memory board. The existing synchronous call path is unchanged; no new event handling, persistence, runtime monitoring, or CI service is required. Findings are reported through the review or static check.
 
 ## Verification and coverage
 

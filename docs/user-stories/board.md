@@ -287,48 +287,88 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 
 ---
 
-## BOARD-INFRA-001.1: Headless unit test execution for Board Management
+## BOARD-INFRA-001.1: Docker build, dependency installation and automated test execution
 
 **Story ID:** BOARD-INFRA-001.1
 **Parent Story:** BOARD-STORY-001
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-1, TC-4
+- architecture/02-constraints.md — TC-1, TC-4, SC-3
 - architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- architecture/07-deployment-view.md — Deployment Environment
 - architecture/08-cross-cutting-concepts.md — Testing
 - architecture/10-quality-requirements.md — QT-1, QT-2
 - architecture/11-risks-and-technical-debts.md — R-1: Component Boundary Erosion, R-2: Tkinter Desktop Environment Dependency
 
 AS A developer
-I WANT to run Board Management tests from the command line without a display environment
-SO THAT the kata algorithm and mine placement can be verified on any machine, including headless environments.
+I WANT a Docker image that installs project dependencies and runs the full automated test suite headlessly
+SO THAT every story's tests can be verified reproducibly on any machine and in CI without a graphical display.
 
-### SCENARIO 1: Board Management tests pass without a graphical display
+> **Shared infrastructure.** This sub-story defines the Docker build-and-test environment for the entire project. All other INFRA sub-stories that require automated test execution reference this story rather than repeating these requirements.
+
+### SCENARIO 1: Docker image builds successfully from the project Dockerfile
 
 **Scenario ID:** BOARD-INFRA-001.1-S1
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-1
+- architecture/07-deployment-view.md — Deployment Environment
+
+**GIVEN**
+* Docker is installed on the developer's machine.
+* The repository contains the project `Dockerfile` (using `python:3.12-slim`), `requirements.txt`, `src/`, and `tests/` at the workspace root.
+
+**WHEN**
+* The developer runs `docker build -t kata-tests .`
+
+**THEN**
+* The image builds without error.
+* `pytest` and all packages listed in `requirements.txt` are installed inside the image.
+* The `src/` and `tests/` directories are present inside the image at `/app/src` and `/app/tests`.
+
+### SCENARIO 2: Automated tests run headlessly inside Docker with exit code 0
+
+**Scenario ID:** BOARD-INFRA-001.1-S2
 
 **Architecture References:**
 - architecture/02-constraints.md — TC-4
 - architecture/05-building-block-view.md — Board Management, Testability and Maintainability
 - architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-1
+- architecture/10-quality-requirements.md — QT-1, QT-2
 
 **GIVEN**
-* Python and pytest are installed on the machine.
-* No display environment is available.
-* The Board Management module is present.
+* The `kata-tests` Docker image has been built successfully (BOARD-INFRA-001.1-S1).
+* No display environment is available inside the container.
 
 **WHEN**
-* A developer runs pytest targeting the Board Management tests.
+* The developer runs `docker run --rm kata-tests`
 
 **THEN**
-* All Board Management tests execute and pass.
-* No Tkinter window is opened.
-* No display-related error is raised.
-* The pytest process exits with return code 0.
+* pytest discovers and executes tests under `tests/`.
+* All Board Management tests (mine placement, adjacent count calculation) pass.
+* No Tkinter window is opened and no display-related error is raised.
+* The container exits with return code 0.
+* An empty test suite (pytest exit code 5) is not treated as a passing run.
 
-**Deployment note:** The local Python runtime is shared with the runtime established in GAME-INFRA-001.1. This sub-story does not re-specify that runtime. It verifies the headless execution property specific to Board Management (architecture/02-constraints.md — TC-4).
+### SCENARIO 3: GitHub Actions CI builds the image and runs the tests on every qualifying push or pull request
+
+**Scenario ID:** BOARD-INFRA-001.1-S3
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-1
+- architecture/08-cross-cutting-concepts.md — Testing
+
+**GIVEN**
+* The `.github/workflows/ci.yml` workflow is present with the triggers and path filters defined in that file.
+
+**WHEN**
+* A developer pushes a qualifying commit or opens a qualifying pull request.
+
+**THEN**
+* The CI pipeline executes `docker build -t kata-tests .` followed by `docker run --rm kata-tests`.
+* The pipeline reports success only when the container exits with return code 0.
+* A failing test or a build error causes the pipeline to report failure.
 
 ---
 
@@ -452,7 +492,7 @@ SO THAT initialisation problems surface without an external monitoring service.
 
 - **Original story scenarios:** verified by confirming that BE unit test results cover the stated grid fixtures, combined with end-to-end manual confirmation that the application initialises and displays a correct board.
 - **BE scenarios:** automated pytest unit tests using fixed mine layouts. No GUI required. Tests supply specific grid fixtures and assert exact adjacent counts, mine positions, cell dimensions and cell states (architecture/10-quality-requirements.md — QT-1, QT-2, QR-3).
-- **INFRA-001.1:** automated — run pytest targeting Board Management in a headless environment and confirm return code 0 with no Tkinter errors.
+- **INFRA-001.1:** automated — build the Docker image with `docker build -t kata-tests .` and run `docker run --rm kata-tests`; confirm exit code 0 with no Tkinter errors. The GitHub Actions CI pipeline verifies the same two steps on every qualifying push or pull request.
 - **INFRA-001.2-S1:** automated assertion that no board data is written to disk during a session. Architectural inspection confirms the absence of persistence calls.
 - **INFRA-001.2-S2:** manual verification that relaunching the application starts with a fresh board and no residual data file from the previous session.
 - **INFRA-001.3-S1:** development-time verification that a diagnostic message appears in the console for a successful board creation.
@@ -479,9 +519,9 @@ SO THAT initialisation problems surface without an external monitoring service.
 | FE sub-stories | 0 (not applicable — reason stated) |
 | BE sub-stories | 2 |
 | INFRA sub-stories | 3 |
-| Total scenarios | 15 |
+| Total scenarios | 17 |
 
-Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 1 (BOARD-INFRA-001.1) + 2 (BOARD-INFRA-001.2) + 2 (BOARD-INFRA-001.3) = 15.
+Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 3 (BOARD-INFRA-001.1) + 2 (BOARD-INFRA-001.2) + 2 (BOARD-INFRA-001.3) = 17.
 
 ---
 
@@ -743,11 +783,11 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 
 ---
 
-## BOARD-INFRA-002.1: Headless unit test execution for cell state operations
+## BOARD-INFRA-002.1: Headless test execution for cell state operations inside Docker
 
 **Story ID:** BOARD-INFRA-002.1
 **Parent Story:** BOARD-STORY-002
-**Dependencies:** None
+**Dependencies:** BOARD-INFRA-001.1
 
 **Architecture References:**
 - architecture/02-constraints.md — TC-4
@@ -756,10 +796,10 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 - architecture/10-quality-requirements.md — QT-1
 
 AS A developer
-I WANT to run Board Management cell state tests from the command line without a display environment
-SO THAT cell state operations can be verified headlessly alongside the existing Board Management test suite.
+I WANT the Board Management cell state tests to run headlessly inside Docker alongside the rest of the test suite
+SO THAT cell state operations are verified in the same reproducible environment used for all automated tests.
 
-### SCENARIO 1: Cell state tests pass without a graphical display
+### SCENARIO 1: Cell state tests pass inside the Docker container without a graphical display
 
 **Scenario ID:** BOARD-INFRA-002.1-S1
 
@@ -770,20 +810,19 @@ SO THAT cell state operations can be verified headlessly alongside the existing 
 - architecture/10-quality-requirements.md — QT-1
 
 **GIVEN**
-* Python and pytest are installed.
-* No display environment is available.
-* The Board Management module is present.
+* The `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1.
+* No display environment is available inside the container.
 
 **WHEN**
-* A developer runs pytest targeting the Board Management cell state tests.
+* The developer runs `docker run --rm kata-tests`
 
 **THEN**
+* pytest discovers and executes the Board Management cell state tests under `tests/`.
 * All cell state tests execute and pass.
-* No Tkinter window is opened.
-* No display-related error is raised.
-* The pytest process exits with return code 0.
+* No Tkinter window is opened and no display-related error is raised.
+* The container exits with return code 0.
 
-**Deployment note:** The local Python runtime, in-memory board state and development diagnostics infrastructure are shared with GAME-INFRA-001.1, GAME-INFRA-001.2, BOARD-INFRA-001.1, BOARD-INFRA-001.2 and BOARD-INFRA-001.3. This sub-story does not re-specify any of those. It confirms that the cell state scenarios in BOARD-STORY-002 are exercisable headlessly, consistent with TC-4 and QT-1.
+**Deployment note:** The Docker build-and-test environment is defined in BOARD-INFRA-001.1. This sub-story does not re-specify it. It confirms that the cell state scenarios in BOARD-STORY-002 are exercisable headlessly, consistent with TC-4 and QT-1. In-memory board state and development diagnostics infrastructure are shared with GAME-INFRA-001.2 and BOARD-INFRA-001.3 respectively; this sub-story does not re-specify those either.
 
 **Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All cell state operations are synchronous method calls from Game Logic (architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling and monitoring infrastructure categories do not introduce new requirements for this story beyond what is already established in BOARD-INFRA-001.3.
 
@@ -793,7 +832,7 @@ SO THAT cell state operations can be verified headlessly alongside the existing 
 
 - **Original story scenarios:** verified through component-level pytest tests that exercise the Board Management interface directly, without a GUI. Acceptance of the original story is established when the corresponding BE unit tests pass, confirming that Board Management stores and returns cell state correctly.
 - **BE scenarios:** automated pytest unit tests without a GUI. Tests create a board, apply state-change operations and assert exact cell states using the Board Management interface (architecture/10-quality-requirements.md — QT-1).
-- **INFRA-002.1:** automated — run pytest targeting Board Management cell state tests in a headless environment and confirm return code 0 with no Tkinter errors.
+- **INFRA-002.1:** automated — run `docker run --rm kata-tests` after building per BOARD-INFRA-001.1 and confirm exit code 0 with no Tkinter errors.
 
 ---
 
@@ -898,7 +937,7 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 **WHEN** each existing update (mark revealed, mark flagged, clear flag) is attempted independently for every invalid coordinate in `BOARD-BE-003.1-S2`\
 **THEN** each call raises an exception, and a before-and-after comparison confirms that dimensions, mine positions, safe-cell counts, and every cell’s state are unchanged.
 
-## BOARD-INFRA-003.1 — Verify bounds failures in the local Python runtime
+## BOARD-INFRA-003.1 — Verify bounds failures headlessly inside Docker
 
 **Story ID:** BOARD-INFRA-003.1\
 **Parent Story:** `BOARD-STORY-003`\
@@ -906,17 +945,19 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 **Architecture References:** `architecture/02-constraints.md` — TC-4, SC-4; `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `architecture/08-cross-cutting-concepts.md` — Testing; Error Handling; Logging; `architecture/10-quality-requirements.md` — QT-1.
 
 AS A developer\
-I WANT to verify and diagnose bounds failures locally without launching the UI\
-SO THAT internal coordinate errors can be reproduced in a headless environment.
+I WANT bounds-failure tests to run headlessly inside Docker alongside the rest of the test suite\
+SO THAT internal coordinate errors can be reproduced in the same reproducible environment used for all automated tests.
 
-### SCENARIO 1: Bounds tests run headlessly
+### SCENARIO 1: Bounds tests run headlessly inside the Docker container
 
 **Scenario ID:** `BOARD-INFRA-003.1-S1`\
 **Architecture References:** `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/10-quality-requirements.md` — QT-1.
 
-**GIVEN** the local Python and pytest environment has no display\
-**WHEN** the bounds tests run against an in-memory board\
+**GIVEN** the `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1 and no display environment is available inside the container\
+**WHEN** the developer runs `docker run --rm kata-tests`\
 **THEN** all bounds cases execute and pass without opening a Tkinter window or requiring persistent storage.
+
+**Deployment note:** The Docker build-and-test environment is defined in BOARD-INFRA-001.1. This sub-story does not re-specify it.
 
 ### SCENARIO 2: An uncaught bounds failure is visible locally
 
