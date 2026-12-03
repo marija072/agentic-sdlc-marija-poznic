@@ -8,6 +8,8 @@ from importlib.util import find_spec
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from src.board import Board
 from src.game import new_game
 
@@ -205,3 +207,22 @@ assert not tkinter_imports, tkinter_imports
 
     # THEN
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_be_001_2_s1_new_game_replaces_a_completed_game(completed_status):
+    # GIVEN
+    parameters = (3, 4, 2)
+    current = new_game(*parameters)
+    current.status = completed_status
+    previous_board = current.board
+    previous_board.mark_revealed(0, 0)
+    previous_board.mark_flagged(0, 1)
+
+    # WHEN
+    current = new_game(*parameters)
+
+    # THEN
+    assert current.board is not previous_board
+    assert current.status == "IN_PROGRESS"
+    assert all(cell.state == "hidden" for row in current.board.grid for cell in row)
