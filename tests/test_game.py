@@ -296,10 +296,17 @@ def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
     assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
 
 
-def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(monkeypatch):
-    # GIVEN
+@pytest.fixture
+def game_with_corner_mine(monkeypatch):
     monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
-    state = new_game(3, 3, 1)
+    return new_game(3, 3, 1)
+
+
+def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(
+    game_with_corner_mine,
+):
+    # GIVEN
+    state = game_with_corner_mine
     coordinates = {(row, column) for row in range(3) for column in range(3)}
     mine = (0, 0)
 
@@ -318,10 +325,9 @@ def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(monkeypat
     }
 
 
-def test_game_be_002_2_s2_cascade_leaves_flagged_cell_unrevealed(monkeypatch):
+def test_game_be_002_2_s2_cascade_leaves_flagged_cell_unrevealed(game_with_corner_mine):
     # GIVEN
-    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
-    state = new_game(3, 3, 1)
+    state = game_with_corner_mine
     state.board.mark_flagged(0, 2)
 
     # WHEN
@@ -398,3 +404,29 @@ def test_game_be_002_3_s2_revealing_the_last_safe_cell_wins_without_flags(
         ["revealed", "hidden", "revealed"],
         ["revealed", "revealed", "revealed"],
     ]
+
+
+def test_game_be_002_3_s3_winning_cascade_returns_won_in_the_same_update(
+    game_with_corner_mine,
+):
+    # GIVEN
+    state = game_with_corner_mine
+    intermediate_statuses = []
+    mark_revealed = state.board.mark_revealed
+
+    def track_reveal(row, column):
+        mark_revealed(row, column)
+        intermediate_statuses.append(state.status)
+
+    # WHEN
+    with patch.object(state.board, "mark_revealed", side_effect=track_reveal):
+        updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    assert intermediate_statuses == ["IN_PROGRESS"] * 8
+    assert all(
+        cell.is_mine or cell.state == "revealed"
+        for row in updated.board.grid
+        for cell in row
+    )
+    assert updated.status == "WON"
