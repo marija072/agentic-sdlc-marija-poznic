@@ -238,15 +238,24 @@ def test_board_be_002_1_s1_get_cell_returns_correct_cell():
     assert cell is board.grid[1][2]
 
 
-def test_board_be_002_1_s2_mark_cell_as_revealed():
+def test_board_be_002_1_s1_mark_revealed_changes_only_the_target_cell():
     # GIVEN
     board = Board(3, 3, 1)
+    before = {
+        (row, col): board.get_cell(row, col).state
+        for row in range(3)
+        for col in range(3)
+    }
+    assert before[(0, 0)] == "hidden"
 
     # WHEN
-    board.mark_revealed(1, 1)
+    board.mark_revealed(0, 0)
 
     # THEN
-    assert board.grid[1][1].state == "revealed"
+    assert board.get_cell(0, 0).state == "revealed"
+    for (row, col), state in before.items():
+        if (row, col) != (0, 0):
+            assert board.get_cell(row, col).state == state
 
 
 def test_board_be_002_1_s3_mark_cell_as_flagged():
