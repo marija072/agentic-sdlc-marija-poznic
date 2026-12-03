@@ -464,3 +464,26 @@ print(json.dumps({
 
     # No previous board state is restored.
     assert first_board["mine_positions"] != second_board["mine_positions"]
+
+
+def test_board_infra_003_1_s2_uncaught_bounds_error_produces_traceback():
+    import subprocess  # nosec B404
+    import sys
+    from pathlib import Path
+
+    project_root = Path(__file__).resolve().parents[1]
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            ("from src.board import Board; " "Board(3, 5, 1).get_cell(3, 2)"),
+        ],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+    )  # nosec B603
+
+    assert result.returncode != 0
+    assert "Traceback (most recent call last):" in result.stderr
+    assert "IndexError: Cell coordinates out of bounds" in result.stderr
