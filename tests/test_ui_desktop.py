@@ -177,6 +177,37 @@ def test_game_fe_002_2_s1_first_loss_render_shows_all_mines_and_game_over(monkey
         root.destroy()
 
 
+def test_game_fe_002_3_s1_renders_a_win_message_without_exposing_mines(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import GameWindow
+
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
+    parameters = (3, 3, 1)
+    state = reveal_cell(new_game(*parameters), 2, 2)
+    root = tk.Tk()
+
+    try:
+        # WHEN
+        window = GameWindow(root, state, parameters)
+        root.update()
+
+        # THEN
+        messages = [
+            widget
+            for widget in window.board_frame.winfo_children()
+            if isinstance(widget, tk.Label)
+        ]
+        assert [message.cget("text") for message in messages] == ["You Win!"]
+        assert messages[0].winfo_ismapped() and messages[0].winfo_toplevel() is root
+        mine = window.board_frame.grid_slaves(row=0, column=0)[0]
+        assert mine.winfo_ismapped()
+        assert mine.cget("text") == "" and mine.cget("relief") == "raised"
+    finally:
+        root.destroy()
+
+
 @pytest.mark.parametrize("completed_status", ["WON", "LOST"])
 def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_status):
     # GIVEN

@@ -2,6 +2,8 @@ import tkinter as tk
 
 from src.game import GameState, new_game
 
+_OUTCOME_MESSAGES = {"LOST": "Game Over", "WON": "You Win!"}
+
 
 def render_initial_board(parent: tk.Misc, state: GameState) -> None:
     rows, columns = state.dimensions
@@ -43,8 +45,9 @@ class GameWindow:
         for widget in self.board_frame.winfo_children():
             widget.destroy()
         render_initial_board(self.board_frame, self.state)
-        if self.state.status == "LOST":
+        message = _OUTCOME_MESSAGES.get(self.state.status)
+        if message is not None:
             rows, columns = self.state.dimensions
-            tk.Label(self.board_frame, text="Game Over").grid(
+            tk.Label(self.board_frame, text=message).grid(
                 row=rows, column=0, columnspan=columns
             )
