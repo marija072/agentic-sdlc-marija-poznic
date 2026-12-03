@@ -294,3 +294,25 @@ def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
     # THEN
     assert updated.board.get_cell(1, 0).state == "flagged"
     assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+
+
+def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
+    state = new_game(3, 3, 1)
+    coordinates = {(row, column) for row in range(3) for column in range(3)}
+    mine = (0, 0)
+
+    # WHEN
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    states = {
+        position: updated.board.get_cell(*position).state for position in coordinates
+    }
+    assert {
+        position for position, status in states.items() if status == "revealed"
+    } == (coordinates - {mine})
+    assert {position for position, status in states.items() if status == "hidden"} == {
+        mine
+    }

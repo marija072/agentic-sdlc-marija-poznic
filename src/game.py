@@ -25,9 +25,23 @@ def new_game(rows: int, columns: int, mine_count: int) -> GameState:
 
 
 def reveal_cell(state: GameState, row: int, column: int) -> GameState:
-    cell = state.board.get_cell(row, column)
-    if cell.state == "flagged":
-        return state
-    if not cell.is_mine and cell.adjacent_mine_count > 0:
-        state.board.mark_revealed(row, column)
+    board = state.board
+    rows, columns = state.dimensions
+    pending = [(row, column)]
+
+    while pending:
+        row, column = pending.pop()
+        cell = board.get_cell(row, column)
+        if cell.is_mine or cell.state != "hidden":
+            continue
+
+        board.mark_revealed(row, column)
+        if cell.adjacent_mine_count == 0:
+            pending.extend(
+                (near_row, near_column)
+                for near_row in range(max(0, row - 1), min(rows, row + 2))
+                for near_column in range(max(0, column - 1), min(columns, column + 2))
+                if (near_row, near_column) != (row, column)
+            )
+
     return state
