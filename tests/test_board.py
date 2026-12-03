@@ -278,16 +278,27 @@ def test_board_be_002_1_s2_mark_flagged_changes_only_the_target_cell():
             assert board.get_cell(row, col).state == state
 
 
-def test_board_be_002_1_s4_clear_flag_from_cell():
+def test_board_be_002_1_s3_clear_flag_changes_only_the_target_cell():
     # GIVEN
     board = Board(3, 3, 1)
-    board.grid[1][1].state = "flagged"
+    board.mark_flagged(1, 2)
+    board.mark_flagged(0, 1)
+    board.mark_revealed(2, 0)
+    before = {
+        (row, col): board.get_cell(row, col).state
+        for row in range(3)
+        for col in range(3)
+    }
+    assert before[(1, 2)] == "flagged"
 
     # WHEN
-    board.clear_flag(1, 1)
+    board.clear_flag(1, 2)
 
     # THEN
-    assert board.grid[1][1].state == "hidden"
+    assert board.get_cell(1, 2).state == "hidden"
+    for (row, col), state in before.items():
+        if (row, col) != (1, 2):
+            assert board.get_cell(row, col).state == state
 
 
 def test_board_be_002_1_s5_cell_state_changes_are_independent():
