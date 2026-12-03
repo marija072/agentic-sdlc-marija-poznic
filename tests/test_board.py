@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from src.board import Board
 
 
@@ -168,3 +170,26 @@ def test_board_infra_001_3_s1_successful_board_creation_prints_diagnostic(
 
     assert "Board created successfully" in captured.out
     assert board is not None
+
+
+def test_board_infra_001_3_s2_internal_error_propagates_to_caller(
+    monkeypatch,
+):
+    # GIVEN
+    # An internal programming error is introduced in Board Management.
+    def raise_internal_error(self):
+        raise RuntimeError("Simulated internal programming error")
+
+    monkeypatch.setattr(
+        Board,
+        "calculate_adjacent_counts",
+        raise_internal_error,
+    )
+
+    # WHEN / THEN
+    # The exception must propagate to the caller without being suppressed.
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated internal programming error",
+    ):
+        Board(3, 3, 2)
