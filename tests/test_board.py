@@ -1,4 +1,43 @@
+from unittest.mock import patch
+
 from src.board import Board
+
+
+def test_board_infra_001_2_s1_board_state_held_in_memory_no_disk_or_db_access():
+    # GIVEN
+    # A 3×3 board with 2 mines. No database or persistent file storage exists
+    # for board data. All file-opening and database mechanisms are intercepted.
+
+    # WHEN
+    with (
+        patch("builtins.open") as mock_builtin_open,
+        patch("io.open") as mock_io_open,
+        patch("os.open") as mock_os_open,
+        patch("sqlite3.connect") as mock_db,
+    ):
+
+        board = Board(3, 3, 2)
+
+        # THEN — no board data written to disk
+        mock_builtin_open.assert_not_called()
+        mock_io_open.assert_not_called()
+        mock_os_open.assert_not_called()
+
+        # THEN — no database connection opened
+        mock_db.assert_not_called()
+
+    # THEN — all cell states, mine positions and adjacent counts accessible in memory
+    cells = [cell for row in board.grid for cell in row]
+
+    # All 9 cells start in the hidden state
+    assert all(cell.state == "hidden" for cell in cells)
+
+    # Exactly 2 mines, accessible by position through the grid
+    assert sum(cell.is_mine for cell in cells) == 2
+
+    # All safe cells have an integer adjacent mine count
+    safe_cells = [c for c in cells if not c.is_mine]
+    assert all(isinstance(c.adjacent_mine_count, int) for c in safe_cells)
 
 
 def test_board_be_001_2_s4_mine_cell_distinguishable_from_zero_count_safe_cell(
