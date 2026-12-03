@@ -87,7 +87,9 @@ def test_board_be_001_2_s3_corner_and_edge_cells_report_correct_adjacent_counts(
     assert board.grid[2][2].adjacent_mine_count == 0  # far corner
 
 
-def test_board_be_001_2_s2_isolated_safe_cell_reports_zero_adjacent_count(monkeypatch):
+def test_board_be_001_2_s2_isolated_safe_cell_reports_zero_adjacent_count(
+    monkeypatch,
+):
     # GIVEN
     # 5×5 board with mines at (3,3), (3,4), (4,3), (4,4).
     # The safe cell at (0,0) has no mine neighbours.
@@ -106,7 +108,21 @@ def test_board_be_001_2_s2_isolated_safe_cell_reports_zero_adjacent_count(monkey
     board = Board(5, 5, 4)
 
     # THEN
-    assert board.grid[0][0].adjacent_mine_count == 0
+    expected_counts = {
+        (0, 0): 0,
+        (2, 2): 1,
+        (2, 3): 2,
+        (2, 4): 2,
+        (3, 2): 2,
+    }
+
+    for (row, col), expected in expected_counts.items():
+        assert board.grid[row][col].adjacent_mine_count == expected
+
+    mine_positions = [(3, 3), (3, 4), (4, 3), (4, 4)]
+
+    for row, col in mine_positions:
+        assert board.grid[row][col].adjacent_mine_count is None
 
 
 def test_board_be_001_2_s1_fully_enclosed_safe_cell_reports_correct_adjacent_count(
@@ -127,7 +143,22 @@ def test_board_be_001_2_s1_fully_enclosed_safe_cell_reports_correct_adjacent_cou
     board = Board(3, 3, 3)
 
     # THEN
-    assert board.grid[1][1].adjacent_mine_count == 3
+    expected_counts = {
+        (0, 1): 2,
+        (1, 0): 2,
+        (1, 1): 3,
+        (1, 2): 2,
+        (2, 0): 1,
+        (2, 2): 1,
+    }
+
+    for (row, col), expected in expected_counts.items():
+        assert board.grid[row][col].adjacent_mine_count == expected
+
+    mine_positions = [(0, 0), (0, 2), (2, 1)]
+
+    for row, col in mine_positions:
+        assert board.grid[row][col].adjacent_mine_count is None
 
 
 def test_board_be_001_1_s1_board_created_with_correct_dimensions_and_mine_count():
@@ -148,6 +179,7 @@ def test_board_be_001_1_s1_board_created_with_correct_dimensions_and_mine_count(
     assert sum(cell.is_mine for cell in cells) == mine_count
     assert sum(not cell.is_mine for cell in cells) == rows * columns - mine_count
     assert all(cell.state == "hidden" for cell in cells)
+
     # BOARD-BE-001.1-S2: Distinctness is structurally guaranteed — random.sample
     # selects without replacement from a flat list of unique Cell objects, each
     # occupying exactly one (row, col) position in the grid. The mine count
@@ -346,3 +378,89 @@ def test_board_be_003_1_s3_invalid_updates_leave_board_unchanged():
                 operation(row, col)
 
             assert snapshot() == before
+
+
+def test_board_infra_001_2_s2_board_state_not_restored_after_process_exit():
+    # GIVEN
+    # The first application session creates a board.
+    # The application process then terminates.
+
+    import json
+    import subprocess  # nosec B404 - Used to verify process isolation in tests.
+    import sys
+    from pathlib import Path
+
+    project_root = Path(__file__).resolve().parents[1]
+
+    script = """
+import contextlib
+import io
+import json
+import sys
+
+import src.board as board_module
+from src.board import Board
+
+mine_index = int(sys.argv[1])
+
+board_module.random.sample = (
+    lambda population, k: [population[mine_index]]
+)
+
+with contextlib.redirect_stdout(io.StringIO()):
+    board = Board(3, 3, 1)
+
+mine_positions = [
+    (row, col)
+    for row in range(board.rows)
+    for col in range(board.columns)
+    if board.grid[row][col].is_mine
+]
+
+print(json.dumps({
+    "mine_positions": mine_positions,
+    "all_hidden": all(
+        cell.state == "hidden"
+        for row in board.grid
+        for cell in row
+    )
+}))
+"""
+
+    # WHEN
+    # First process creates a board and terminates.
+    first_session = (
+        subprocess.run(  # nosec B603 - Fixed test script and arguments; no shell.
+            [sys.executable, "-c", script, "0"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=project_root,
+        )
+    )
+
+    # Second process starts a completely new session.
+    second_session = (
+        subprocess.run(  # nosec B603 - Fixed test script and arguments; no shell.
+            [sys.executable, "-c", script, "8"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=project_root,
+        )
+    )
+
+    first_board = json.loads(first_session.stdout)
+    second_board = json.loads(second_session.stdout)
+
+    # THEN
+    # The second session starts with a newly initialized board.
+    assert first_board["mine_positions"] == [[0, 0]]
+    assert second_board["mine_positions"] == [[2, 2]]
+
+    # All cells start hidden in the new session.
+    assert first_board["all_hidden"] is True
+    assert second_board["all_hidden"] is True
+
+    # No previous board state is restored.
+    assert first_board["mine_positions"] != second_board["mine_positions"]
