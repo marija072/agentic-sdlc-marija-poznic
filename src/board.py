@@ -41,3 +41,18 @@ class Board:
                         ):
                             count += 1
                 cell.adjacent_mine_count = count
+
+    def get_cell(self, row, col):
+        return self.grid[row][col]
+
+    def mark_revealed(self, row, col):
+        cell = self.get_cell(row, col)
+        cell.state = "revealed"
+
+    def mark_flagged(self, row, col):
+        cell = self.get_cell(row, col)
+        cell.state = "flagged"
+
+    def clear_flag(self, row, col):
+        cell = self.get_cell(row, col)
+        cell.state = "hidden"

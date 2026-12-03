@@ -193,3 +193,62 @@ def test_board_infra_001_3_s2_internal_error_propagates_to_caller(
         match="Simulated internal programming error",
     ):
         Board(3, 3, 2)
+
+
+def test_board_be_002_1_s1_get_cell_returns_correct_cell():
+    # GIVEN
+    board = Board(3, 3, 1)
+
+    # WHEN
+    cell = board.get_cell(1, 2)
+
+    # THEN
+    assert cell is board.grid[1][2]
+
+
+def test_board_be_002_1_s2_mark_cell_as_revealed():
+    # GIVEN
+    board = Board(3, 3, 1)
+
+    # WHEN
+    board.mark_revealed(1, 1)
+
+    # THEN
+    assert board.grid[1][1].state == "revealed"
+
+
+def test_board_be_002_1_s3_mark_cell_as_flagged():
+    # GIVEN
+    board = Board(3, 3, 1)
+
+    # WHEN
+    board.mark_flagged(1, 1)
+
+    # THEN
+    assert board.grid[1][1].state == "flagged"
+
+
+def test_board_be_002_1_s4_clear_flag_from_cell():
+    # GIVEN
+    board = Board(3, 3, 1)
+    board.grid[1][1].state = "flagged"
+
+    # WHEN
+    board.clear_flag(1, 1)
+
+    # THEN
+    assert board.grid[1][1].state == "hidden"
+
+
+def test_board_be_002_1_s5_cell_state_changes_are_independent():
+    # GIVEN
+    board = Board(3, 3, 1)
+
+    # WHEN
+    board.mark_revealed(0, 0)
+    board.mark_flagged(1, 1)
+
+    # THEN
+    assert board.grid[0][0].state == "revealed"
+    assert board.grid[1][1].state == "flagged"
+    assert board.grid[2][2].state == "hidden"
