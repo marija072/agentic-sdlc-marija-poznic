@@ -8,11 +8,14 @@ def render_initial_board(parent: tk.Misc, state: GameState) -> None:
     for row in range(rows):
         for column in range(columns):
             count = state.visible_adjacent_mine_count(row, column)
+            text = "" if count is None else str(count)
+            if state.is_mine_visible(row, column):
+                text = "*"
             cell = tk.Button(
                 parent,
-                text="" if count is None else str(count),
+                text=text,
                 width=2,
-                relief=tk.RAISED if count is None else tk.SUNKEN,
+                relief=tk.SUNKEN if text else tk.RAISED,
             )
             cell.grid(row=row, column=column)
 
@@ -40,3 +43,8 @@ class GameWindow:
         for widget in self.board_frame.winfo_children():
             widget.destroy()
         render_initial_board(self.board_frame, self.state)
+        if self.state.status == "LOST":
+            rows, columns = self.state.dimensions
+            tk.Label(self.board_frame, text="Game Over").grid(
+                row=rows, column=0, columnspan=columns
+            )

@@ -19,6 +19,12 @@ class GameState:
         cell = self.board.get_cell(row, column)
         return cell.adjacent_mine_count if cell.state == "revealed" else None
 
+    def is_mine_visible(self, row: int, column: int) -> bool:
+        if self.status != "LOST":
+            return False
+        cell = self.board.get_cell(row, column)
+        return cell.is_mine and cell.state == "revealed"
+
 
 def new_game(rows: int, columns: int, mine_count: int) -> GameState:
     board = Board(rows, columns, mine_count)

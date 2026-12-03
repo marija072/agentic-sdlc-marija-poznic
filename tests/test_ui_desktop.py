@@ -130,6 +130,53 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
+def test_game_fe_002_2_s1_first_loss_render_shows_all_mines_and_game_over(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import GameWindow
+
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[4], cells[8]]
+    )
+    parameters = (3, 3, 2)
+    state = new_game(*parameters)
+    root = tk.Tk()
+
+    try:
+        window = GameWindow(root, state, parameters)
+        root.update()
+        assert window.board_frame.grid_slaves(row=1, column=1)[0].cget("text") == ""
+
+        # WHEN
+        window.state = reveal_cell(state, 1, 1)
+        window._redraw_board()
+        root.update()
+
+        # THEN
+        assert [
+            [
+                window.board_frame.grid_slaves(row=row, column=column)[0].cget("text")
+                for column in range(3)
+            ]
+            for row in range(3)
+        ] == [
+            ["", "", ""],
+            ["", "*", ""],
+            ["", "", "*"],
+        ]
+        messages = [
+            widget
+            for widget in window.board_frame.winfo_children()
+            if isinstance(widget, tk.Label)
+        ]
+        assert [message.cget("text") for message in messages] == ["Game Over"]
+        assert messages[0].winfo_ismapped()
+        assert messages[0].winfo_toplevel() is root
+    finally:
+        root.destroy()
+
+
 @pytest.mark.parametrize("completed_status", ["WON", "LOST"])
 def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_status):
     # GIVEN
