@@ -3,6 +3,7 @@ from importlib.util import find_spec
 from unittest.mock import patch
 
 from src.board import Board
+from src.game import new_game
 
 
 def test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(
@@ -43,3 +44,22 @@ def test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(
         [1, 2, None, 1],
         [0, 1, 1, 1],
     ]
+
+
+def test_game_infra_001_2_s1_new_game_keeps_state_and_configuration_in_memory(
+    monkeypatch, tmp_path
+):
+    # GIVEN
+    monkeypatch.chdir(tmp_path)
+    rows, columns, mine_count = 3, 4, 2
+
+    # WHEN
+    with patch("sqlite3.connect") as connect:
+        state = new_game(rows, columns, mine_count)
+
+    # THEN
+    assert state.status == "IN_PROGRESS"
+    assert (state.board.rows, state.board.columns) == (rows, columns)
+    assert sum(cell.is_mine for row in state.board.grid for cell in row) == mine_count
+    connect.assert_not_called()
+    assert not list(tmp_path.iterdir())
