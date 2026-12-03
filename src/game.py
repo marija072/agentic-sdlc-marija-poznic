@@ -27,6 +27,18 @@ def new_game(rows: int, columns: int, mine_count: int) -> GameState:
 def reveal_cell(state: GameState, row: int, column: int) -> GameState:
     board = state.board
     rows, columns = state.dimensions
+    target = board.get_cell(row, column)
+    if target.state != "hidden":
+        return state
+
+    if target.is_mine:
+        for mine_row in range(rows):
+            for mine_column in range(columns):
+                if board.get_cell(mine_row, mine_column).is_mine:
+                    board.mark_revealed(mine_row, mine_column)
+        state.status = "LOST"
+        return state
+
     pending = [(row, column)]
 
     while pending:
