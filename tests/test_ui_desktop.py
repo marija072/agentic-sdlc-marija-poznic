@@ -1,8 +1,10 @@
+import json
 import os
 import subprocess  # nosec B404 - Used to exercise native startup in isolation.
 import sys
 from pathlib import Path
 from threading import Thread, get_ident
+from time import monotonic
 from unittest.mock import patch
 
 import pytest
@@ -104,13 +106,14 @@ def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_s
         root.destroy()
 
 
-def test_game_infra_001_1_s1_native_window_opens_and_closes_cleanly():
-    # GIVEN
+def _run_native_startup(*, observe_board=False):
     project_root = Path(__file__).resolve().parents[1]
     script = """
+import json
 import runpy
 import socket
 import sys
+import time
 import tkinter as tk
 from unittest.mock import patch
 
@@ -119,41 +122,124 @@ def deny_ip_sockets(event, args):
         raise RuntimeError("IP networking is unavailable")
 
 sys.addaudithook(deny_ip_sockets)
+
+from src import ui
+
+started_at = float(sys.argv[1])
+observe_board = sys.argv[2] == "True"
 create_root = tk.Tk
+create_game_window = ui.GameWindow
 windows = []
 mapped = []
+game_windows = []
+
+def open_game_window(*args, **kwargs):
+    game_window = create_game_window(*args, **kwargs)
+    game_windows.append(game_window)
+    return game_window
+
+def observe_and_close(root):
+    try:
+        if observe_board:
+            elapsed = time.monotonic() - started_at
+            game_window = game_windows[0]
+            cells = game_window.board_frame.grid_slaves()
+            button = game_window.new_game_button
+            print(json.dumps({
+                "elapsed": elapsed,
+                "coordinates": [
+                    [cell.grid_info()["row"], cell.grid_info()["column"]]
+                    for cell in cells if cell.winfo_ismapped()
+                ],
+                "cells_hidden": all(
+                    cell.cget("text") == "" and cell.cget("relief") == "raised"
+                    for cell in cells
+                ),
+                "status": game_window.state.status,
+                "new_game_visible": (
+                    button.winfo_ismapped() and button.cget("text") == "New Game"
+                ),
+            }))
+    finally:
+        root.tk.call(root.protocol("WM_DELETE_WINDOW"))
 
 def open_window(*args, **kwargs):
     root = create_root(*args, **kwargs)
     windows.append(root)
+    observation_scheduled = False
 
     def on_map(event):
+        nonlocal observation_scheduled
         if event.widget is root:
             mapped.append(root)
-            root.after_idle(lambda: root.tk.call(root.protocol("WM_DELETE_WINDOW")))
+            if not observe_board:
+                root.after_idle(observe_and_close, root)
+
+        if not observe_board or observation_scheduled or not game_windows:
+            return
+
+        game_window = game_windows[0]
+        if game_window.new_game_button.winfo_ismapped() and all(
+            cell.winfo_ismapped() for cell in game_window.board_frame.grid_slaves()
+        ):
+            observation_scheduled = True
+            root.after_idle(observe_and_close, root)
 
     root.bind("<Map>", on_map)
     return root
 
-with patch.object(tk, "Tk", side_effect=open_window):
+with (
+    patch.object(tk, "Tk", side_effect=open_window),
+    patch.object(ui, "GameWindow", side_effect=open_game_window),
+):
     runpy.run_module("src", run_name="__main__")
 
 assert len(windows) == 1 and mapped == windows
 assert not windows[0].tk.call("info", "commands", ".")
 """
 
-    # WHEN
-    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
-        [sys.executable, "-c", script],
+    return subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script, str(monotonic()), str(observe_board)],
         capture_output=True,
         text=True,
         cwd=project_root,
         timeout=10,
     )
 
+
+def test_game_infra_001_1_s1_native_window_opens_and_closes_cleanly():
+    # GIVEN a local Tkinter display
+
+    # WHEN
+    result = _run_native_startup()
+
     # THEN
     assert result.returncode == 0, result.stderr
     assert "INFO:src.game:Game initialised: 3 rows, 4 columns, 2 mines" in result.stderr
+
+
+def test_game_story_001_s1_native_startup_displays_the_board_within_two_seconds():
+    # GIVEN
+    from src.__main__ import DEFAULT_COLUMNS, DEFAULT_ROWS
+
+    expected = {
+        (row, column)
+        for row in range(DEFAULT_ROWS)
+        for column in range(DEFAULT_COLUMNS)
+    }
+
+    # WHEN
+    result = _run_native_startup(observe_board=True)
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    observed = json.loads(result.stdout.splitlines()[-1])
+    assert 0 <= observed["elapsed"] <= 2, observed["elapsed"]
+    assert len(observed["coordinates"]) == len(expected)
+    assert {tuple(position) for position in observed["coordinates"]} == expected
+    assert observed["cells_hidden"]
+    assert observed["status"] == "IN_PROGRESS"
+    assert observed["new_game_visible"]
 
 
 @pytest.mark.parametrize("completed_status", ["WON", "LOST"])
