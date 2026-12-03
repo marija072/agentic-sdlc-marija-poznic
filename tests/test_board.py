@@ -227,15 +227,15 @@ def test_board_infra_001_3_s2_internal_error_propagates_to_caller(
         Board(3, 3, 2)
 
 
-def test_board_be_002_1_s1_get_cell_returns_correct_cell():
+def test_board_be_002_1_s4_all_cells_on_new_board_are_hidden():
     # GIVEN
     board = Board(3, 3, 1)
 
     # WHEN
-    cell = board.get_cell(1, 2)
+    states = [board.get_cell(row, col).state for row in range(3) for col in range(3)]
 
     # THEN
-    assert cell is board.grid[1][2]
+    assert states == ["hidden"] * 9
 
 
 def test_board_be_002_1_s1_mark_revealed_changes_only_the_target_cell():
