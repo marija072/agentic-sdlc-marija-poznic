@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import subprocess  # nosec B404 - Used for process isolation in tests.
 import sys
@@ -116,3 +117,20 @@ print(json.dumps({
     assert previous["status"] == "LOST"
     assert previous["cells"][:2] == ["revealed", "flagged"]
     assert fresh == {"status": "IN_PROGRESS", "cells": ["hidden"] * 6}
+
+
+def test_game_infra_001_4_s1_reports_successful_initialisation(caplog, capsys):
+    # GIVEN
+    logger = logging.getLogger("src.game")
+    caplog.set_level(logging.INFO, logger=logger.name)
+    console = logging.StreamHandler()
+    logger.addHandler(console)
+
+    # WHEN
+    try:
+        new_game(3, 4, 2)
+    finally:
+        logger.removeHandler(console)
+
+    # THEN
+    assert "Game initialised: 3 rows, 4 columns, 2 mines" in capsys.readouterr().err
