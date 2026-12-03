@@ -1,4 +1,7 @@
 import os
+import subprocess  # nosec B404 - Used to exercise native startup in isolation.
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -37,3 +40,59 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
         )
     finally:
         root.destroy()
+
+
+@pytest.mark.skipif(
+    os.environ.get("RUN_TKINTER_TESTS") != "1",
+    reason="requires a desktop display; set RUN_TKINTER_TESTS=1 to run",
+)
+def test_game_infra_001_1_s1_native_window_opens_and_closes_cleanly():
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    script = """
+import runpy
+import socket
+import sys
+import tkinter as tk
+from unittest.mock import patch
+
+def deny_ip_sockets(event, args):
+    if event == "socket.__new__" and args[1] in {socket.AF_INET, socket.AF_INET6}:
+        raise RuntimeError("IP networking is unavailable")
+
+sys.addaudithook(deny_ip_sockets)
+create_root = tk.Tk
+windows = []
+mapped = []
+
+def open_window(*args, **kwargs):
+    root = create_root(*args, **kwargs)
+    windows.append(root)
+
+    def on_map(event):
+        if event.widget is root:
+            mapped.append(root)
+            root.after_idle(lambda: root.tk.call(root.protocol("WM_DELETE_WINDOW")))
+
+    root.bind("<Map>", on_map)
+    return root
+
+with patch.object(tk, "Tk", side_effect=open_window):
+    runpy.run_module("src", run_name="__main__")
+
+assert len(windows) == 1 and mapped == windows
+assert not windows[0].tk.call("info", "commands", ".")
+"""
+
+    # WHEN
+    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+        timeout=10,
+    )
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    assert "INFO:src.game:Game initialised: 3 rows, 4 columns, 2 mines" in result.stderr
