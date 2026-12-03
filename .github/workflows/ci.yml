@@ -58,5 +58,7 @@ jobs:
               sys.exit(1)
           "
 
-      - name: Run tests
+      # BOARD-INFRA-001.1-S2: Run all tests headlessly inside Docker.
+      # Exits with code 0 on success; code 5 (no tests) or any failure causes job to fail.
+      - name: Run tests (BOARD-INFRA-001.1-S2)
         run: docker run --rm kata-tests

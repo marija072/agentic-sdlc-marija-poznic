@@ -42,6 +42,8 @@ fi
 
 echo "✅ Image contents verified."
 
+# BOARD-INFRA-001.1-S2: Run all tests headlessly inside Docker.
+# Exit code 0 required; exit code 5 (no tests collected) fails the hook.
 if ! docker run --rm kata-tests-precommit; then
     echo "❌ Tests failed inside Docker. Fix tests before committing."
     exit 1
