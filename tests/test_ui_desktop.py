@@ -2,16 +2,18 @@ import os
 import subprocess  # nosec B404 - Used to exercise native startup in isolation.
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from src.game import new_game
 
-
-@pytest.mark.skipif(
+pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_TKINTER_TESTS") != "1",
     reason="requires a desktop display; set RUN_TKINTER_TESTS=1 to run",
 )
+
+
 def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
     # GIVEN
     import tkinter as tk
@@ -42,10 +44,6 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
         root.destroy()
 
 
-@pytest.mark.skipif(
-    os.environ.get("RUN_TKINTER_TESTS") != "1",
-    reason="requires a desktop display; set RUN_TKINTER_TESTS=1 to run",
-)
 def test_game_infra_001_1_s1_native_window_opens_and_closes_cleanly():
     # GIVEN
     project_root = Path(__file__).resolve().parents[1]
@@ -96,3 +94,43 @@ assert not windows[0].tk.call("info", "commands", ".")
     # THEN
     assert result.returncode == 0, result.stderr
     assert "INFO:src.game:Game initialised: 3 rows, 4 columns, 2 mines" in result.stderr
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_fe_001_2_s1_new_game_replaces_the_displayed_board(completed_status):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+    from src.__main__ import DEFAULT_COLUMNS, DEFAULT_MINE_COUNT, DEFAULT_ROWS
+
+    defaults = (DEFAULT_ROWS, DEFAULT_COLUMNS, DEFAULT_MINE_COUNT)
+    previous = new_game(2, 3, 1)
+    previous.status = completed_status
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, previous, defaults)
+        outcome = tk.Label(window.board_frame, text=completed_status)
+        outcome.grid(row=2, column=0)
+        root.update()
+        assert outcome.winfo_ismapped()
+
+        # WHEN
+        with patch.object(ui, "new_game", wraps=new_game) as request:
+            window.new_game_button.invoke()
+
+        # THEN
+        request.assert_called_once_with(*defaults)
+        assert window.state.board is not previous.board
+        assert window.state.status == "IN_PROGRESS"
+        assert not outcome.winfo_exists()
+        cells = window.board_frame.grid_slaves()
+        assert len(cells) == DEFAULT_ROWS * DEFAULT_COLUMNS
+        assert all(
+            cell.cget("text") == "" and cell.cget("relief") == "raised"
+            for cell in cells
+        )
+        assert root.winfo_ismapped()
+    finally:
+        root.destroy()
