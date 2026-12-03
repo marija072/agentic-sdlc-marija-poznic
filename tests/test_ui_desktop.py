@@ -106,10 +106,11 @@ def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_s
         root.destroy()
 
 
-def _run_native_startup(*, observe_board=False):
+def _run_native_startup(*, observe_board=False, restart_from=""):
     project_root = Path(__file__).resolve().parents[1]
     script = """
 import json
+import os
 import runpy
 import socket
 import sys
@@ -127,6 +128,9 @@ from src import ui
 
 started_at = float(sys.argv[1])
 observe_board = sys.argv[2] == "True"
+restart_from = sys.argv[3]
+wait_for_board = observe_board or bool(restart_from)
+startup_pid = os.getpid()
 create_root = tk.Tk
 create_game_window = ui.GameWindow
 windows = []
@@ -140,7 +144,23 @@ def open_game_window(*args, **kwargs):
 
 def observe_and_close(root):
     try:
-        if observe_board:
+        if restart_from:
+            game_window = game_windows[0]
+            previous = game_window.state
+            previous.status = restart_from
+            game_window.new_game_button.invoke()
+            print(json.dumps({
+                "same_process": os.getpid() == startup_pid,
+                "same_window": (
+                    game_window.board_frame.winfo_toplevel() is root
+                    and bool(root.winfo_ismapped())
+                ),
+                "new_session": (
+                    game_window.state is not previous
+                    and game_window.state.status == "IN_PROGRESS"
+                ),
+            }))
+        elif observe_board:
             elapsed = time.monotonic() - started_at
             game_window = game_windows[0]
             cells = game_window.board_frame.grid_slaves()
@@ -172,10 +192,10 @@ def open_window(*args, **kwargs):
         nonlocal observation_scheduled
         if event.widget is root:
             mapped.append(root)
-            if not observe_board:
+            if not wait_for_board:
                 root.after_idle(observe_and_close, root)
 
-        if not observe_board or observation_scheduled or not game_windows:
+        if not wait_for_board or observation_scheduled or not game_windows:
             return
 
         game_window = game_windows[0]
@@ -199,7 +219,14 @@ assert not windows[0].tk.call("info", "commands", ".")
 """
 
     return subprocess.run(  # nosec B603 - Fixed test script; no shell.
-        [sys.executable, "-c", script, str(monotonic()), str(observe_board)],
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(monotonic()),
+            str(observe_board),
+            restart_from,
+        ],
         capture_output=True,
         text=True,
         cwd=project_root,
@@ -240,6 +267,23 @@ def test_game_story_001_s1_native_startup_displays_the_board_within_two_seconds(
     assert observed["cells_hidden"]
     assert observed["status"] == "IN_PROGRESS"
     assert observed["new_game_visible"]
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_story_001_s2_native_new_game_keeps_the_application_running(
+    completed_status,
+):
+    # GIVEN a native session with the completed outcome seeded as a fixture
+    # WHEN the player selects New Game in that running session
+    result = _run_native_startup(restart_from=completed_status)
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout.splitlines()[-1]) == {
+        "same_process": True,
+        "same_window": True,
+        "new_session": True,
+    }
 
 
 @pytest.mark.parametrize("completed_status", ["WON", "LOST"])
