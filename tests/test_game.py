@@ -1,0 +1,45 @@
+from importlib import import_module
+from importlib.util import find_spec
+from unittest.mock import patch
+
+from src.board import Board
+
+
+def test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(
+    monkeypatch,
+):
+    # GIVEN
+    default_rows, default_columns, default_mine_count = 3, 4, 2
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, count: [cells[0], cells[6]]
+    )
+    game_logic = (
+        import_module("src.game") if find_spec("src.game") is not None else None
+    )
+    new_game = getattr(game_logic, "new_game", None)
+
+    # WHEN
+    with patch.object(Board, "__init__", autospec=True, side_effect=Board.__init__) as (
+        create_board
+    ):
+        initial_state = (
+            new_game(default_rows, default_columns, default_mine_count)
+            if callable(new_game)
+            else None
+        )
+
+    # THEN
+    assert initial_state is not None, "Game Logic does not return an initial game state"
+    create_board.assert_called_once()
+    board = initial_state.board
+    assert board is create_board.call_args.args[0]
+    assert initial_state.status == "IN_PROGRESS"
+    assert len(board.grid) == default_rows
+    assert all(len(row) == default_columns for row in board.grid)
+    assert sum(cell.is_mine for row in board.grid for cell in row) == default_mine_count
+    assert all(cell.state == "hidden" for row in board.grid for cell in row)
+    assert [[cell.adjacent_mine_count for cell in row] for row in board.grid] == [
+        [None, 2, 1, 1],
+        [1, 2, None, 1],
+        [0, 1, 1, 1],
+    ]
