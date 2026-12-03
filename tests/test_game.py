@@ -134,3 +134,30 @@ def test_game_infra_001_4_s1_reports_successful_initialisation(caplog, capsys):
 
     # THEN
     assert "Game initialised: 3 rows, 4 columns, 2 mines" in capsys.readouterr().err
+
+
+def test_game_infra_001_4_s2_unexpected_initialisation_error_produces_traceback():
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    script = """
+from unittest.mock import patch
+
+from src.game import new_game
+
+error = RuntimeError("Simulated initialisation error")
+with patch("src.game.Board", side_effect=error):
+    new_game(3, 4, 2)
+"""
+
+    # WHEN
+    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+    )
+
+    # THEN
+    assert result.returncode != 0
+    assert "Traceback (most recent call last):" in result.stderr
+    assert "RuntimeError: Simulated initialisation error" in result.stderr
