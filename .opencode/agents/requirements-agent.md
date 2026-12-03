@@ -162,7 +162,7 @@ Every original story must include one or more relevant INFRA sub-stories. Evalua
 
 Infrastructure adaptation rules:
 - Include deployment, data storage and observability requirements relevant to the story. Include event handling when applicable.
-- Docker is mandatory for the local build and automated test environment of this kata project. Do not introduce servers, databases, cloud services, message brokers or external monitoring services unless required by the approved architecture.
+- Docker is mandatory for both local application deployment and the existing local build and automated test environment of this kata project. The test image does not satisfy the application deployment requirement. Do not introduce servers, databases, cloud services, message brokers or external monitoring services unless required by the approved architecture.
 - For a local desktop application, local process execution, in-memory state, GUI event handling and local diagnostics may satisfy the infrastructure requirements.
 - For a distributed or web-based system, derive infrastructure requirements from its documented deployment and communication model.
 - Respect all technical constraints, scope constraints and architectural decisions.
@@ -194,11 +194,18 @@ Infrastructure constraints:
 - Define shared Docker infrastructure once and reference it from other relevant stories.
 - Never treat an empty test suite or pytest exit code 5 as successful test execution.
 
+### Mandatory Localhost Docker Application Deployment (Module 6)
+
+- Require a documented local `docker build` and `docker run` path that launches the actual Minesweeper Python/Tkinter application inside Docker on the player's machine, not pytest or a host Python process. Localhost does not imply an HTTP listener, exposed port, or web UI.
+- Once the runtime approach is approved, define shared deployment requirements once and reference them from affected bundles. Use GIVEN-WHEN-THEN scenarios to verify that the image builds, the container launches the playable Tkinter window on an approved host, and closing the window exits the application container. Manual GUI verification is acceptable; retain the separate headless Docker test and GitHub Actions checks.
+- Cite the official Module 6 instructions as the source of the Docker runtime mandate, separately from the actual architecture references. Compare the mandate with Chapter 7's native launch and no-container deployment model and with TC-2, TC-3, TC-6 and ADR-001. Preserve Tkinter and the approved offline, single-process application design. Do not assume a host platform, display integration, or network/IPC exception. Report conflicts and missing decisions as blocking and obtain explicit approval of the deployment model and any needed architecture decision before finalizing or saving affected INFRA requirements. Do not edit architecture documents.
+
 ### Targeted INFRA Regeneration
 
 When explicitly requested to regenerate INFRA sub-stories:
 
 - Read the existing approved user stories and relevant architecture documentation.
+- When explicitly asked for Module 6 INFRA regeneration, review all approved INFRA scenarios against both Docker paths. Revise only affected INFRA requirements and stop on unresolved deployment conflicts; preserve the existing per-bundle approval gates.
 - Update only INFRA sub-stories affected by the Docker requirements.
 - Preserve approved Original, BE and FE stories and their scenarios.
 - Preserve existing story IDs, priorities and dependencies wherever possible.

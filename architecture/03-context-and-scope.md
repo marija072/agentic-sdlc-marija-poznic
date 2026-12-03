@@ -12,8 +12,11 @@ The system boundary encloses:
 - the game logic that processes player moves and determines win or loss, and
 - the board management that maintains the grid and calculates adjacent mine counts.
 
-Nothing crosses that boundary at runtime. There is no network connection,
-no external service, no file system persistence, and no database.
+The three components communicate within the application process. The host
+display provides window output and player input; in the Docker deployment,
+this crosses the container boundary through an authenticated local Unix
+socket (Chapter 7, ADR-002). There is no IP networking, external runtime
+service, game-state persistence, or database.
 
 ---
 
@@ -26,22 +29,22 @@ and interacts with it through the graphical interface.
 |-------|------|-------------|
 | Player | Human | Launches the application, reveals cells by left-clicking, flags suspected mines by right-clicking, and starts new games via the interface. |
 
-No other systems, services, or actors interact with the Minesweeper application.
+The host display is local platform infrastructure; it adds no external actor
+to the system context.
 
 ---
 
 ## Why No External Systems Are Involved
 
 The project scope, established in Chapter 1 and constrained in Chapter 2
-(TC-3, TC-6, SC-4), rules out all external dependencies:
+(TC-3, TC-6, SC-4), rules out external runtime services:
 
-- **No server or network** — the application runs entirely on the local desktop.
+- **No application server or IP networking** — the application runs entirely on the local desktop.
 - **No database or file persistence** — game state exists only in memory for
   the duration of a session. Scores and history are not stored.
-- **No third-party services** — Tkinter is bundled with standard Python
-  installations. No additional runtime dependencies are needed.
+- **No third-party services** — Tkinter uses the local desktop display.
 
-This keeps the deployment model trivial: install Python, run the application.
+Chapter 7 describes both native Python execution and local Docker deployment.
 
 ---
 

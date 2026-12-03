@@ -12,10 +12,11 @@ or the course context.
 |----|------------|-----------|
 | TC-1 | The application must be implemented in **Python**. | Established in ADR-001. Python is the chosen language for game logic and overall application code. |
 | TC-2 | The graphical interface must use **Tkinter**. | Established in ADR-001. Tkinter ships with standard Python installations and requires no additional dependencies for the GUI layer. |
-| TC-3 | The application must run **locally on the desktop** without any network connection, external server, or database. | Stated in Chapter 1. The scope is a self-contained desktop application. |
+| TC-3 | The application must run **locally on the desktop** without IP networking, external servers, or databases at runtime. The Docker path may use an authenticated local Unix socket to the host display. | Stated in Chapter 1; ADR-002 defines local display access for the container. |
 | TC-4 | Game logic and board management must be **independent of Tkinter**. | Required by the Testability quality goal. Logic components must be exercisable via unit tests without launching the GUI. |
 | TC-5 | The application is **planned to start from a single entry point** (e.g. `main.py` or a package entry point). | A single entry point is the intended design for simplicity, but is a convention rather than a hard requirement. |
 | TC-6 | No external runtime services or cloud infrastructure may be introduced. | Follows directly from the local-execution constraint and the simplicity quality goal. |
+| TC-7 | Module 6 requires the playable application to build and run locally in Docker. The verification target is Ubuntu with XWayland. The container must run the application as non-root, with Docker networking disabled and authenticated host display access. Privileged mode, host IPC sharing, host networking, and unrestricted `xhost` access are prohibited. | Module 6 requires local Docker deployment; ADR-002 defines the project deployment model. |
 
 ---
 

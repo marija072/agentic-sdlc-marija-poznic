@@ -297,7 +297,7 @@ AS A developer
 I WANT the application to run in a local Python environment with Tkinter support, and the automated tests to run inside Docker
 SO THAT the player can start the game without external infrastructure, and Game Logic tests can be verified reproducibly on any machine.
 
-### SCENARIO 1: Launch the application locally
+### SCENARIO 1: Launch the application natively on the local desktop
 
 **Scenario ID:** GAME-INFRA-001.1-S1
 
@@ -342,7 +342,7 @@ SO THAT the player can start the game without external infrastructure, and Game 
 * No Tkinter window is opened and no display-related error is raised.
 * The container exits with return code 0.
 
-**Deployment note:** Docker provides the reproducible build-and-test environment for automated verification. The local Python/Tkinter runtime (S1) is separate and used for desktop GUI execution only. The Docker build and CI pipeline are defined in BOARD-INFRA-001.1.
+**Deployment note:** S1 checks native Python/Tkinter startup. The containerized desktop application uses the shared deployment defined in BOARD-INFRA-001.4. S2 uses the separate headless Docker test and CI path defined in BOARD-INFRA-001.1.
 
 ---
 
@@ -515,7 +515,9 @@ local development diagnostics.
 - Original story scenarios: manual end-to-end verification.
 - FE scenarios: manual GUI verification.
 - BE scenarios: automated pytest tests without a GUI.
-- INFRA scenarios: automated checks where practical (Docker test execution via `docker run --rm kata-tests`, referencing BOARD-INFRA-001.1), supplemented by manual runtime verification for local desktop startup and in-memory state.
+- Native desktop (manual): check native startup (`GAME-INFRA-001.1-S1`) and in-memory state on the local desktop.
+- Containerized desktop (manual): use `BOARD-INFRA-001.4` to launch the application, then reuse `GAME-INFRA-001.2-S2` to check for a fresh session after closing and relaunching it, and `GAME-INFRA-001.3-S1` to check New Game from both WON and LOST.
+- Headless Docker (automated): run `docker run --rm kata-tests` for `GAME-INFRA-001.1-S2`, using the shared Docker test and GitHub Actions CI path in `BOARD-INFRA-001.1`.
 
 Scenarios involving WON or LOST must be verified
 for both initial states.
@@ -527,8 +529,9 @@ for both initial states.
 - Do not introduce additional configuration screens.
 - Do not require the randomly generated mine layout
   to differ from the previous layout.
-- Do not introduce servers, databases, containers,
+- Do not introduce servers, databases,
   cloud services or external messaging infrastructure.
+- Reuse the shared application container deployment in `BOARD-INFRA-001.4`.
 - Keep all game state in memory.
 - Use simple local development diagnostics.
 
@@ -1206,11 +1209,11 @@ SO THAT Game Logic returns the complete updated game state before the User Inter
 ## Verification Approach
 
 - **Original story scenarios:** manual end-to-end verification using the stated grid fixtures, confirming correct cell states, cascade behaviour and game outcome messages in the running application.
-- **QR-1 (`GAME-STORY-002-S6`):** run the win and loss sessions separately on the integrated desktop UI from `UI-STORY-001`. The UI is a verification prerequisite, not an implementation dependency of `GAME-STORY-002`.
+- **QR-1 (`GAME-STORY-002-S6`):** manually run separate win and loss sessions in both the native desktop application and the containerized desktop application (`BOARD-INFRA-001.4`). The integrated UI from `UI-STORY-001` is a verification prerequisite, not an implementation dependency of `GAME-STORY-002`.
 - **BE scenarios:** automated pytest unit tests without a GUI. Tests instantiate Board Management with fixed mine layouts, drive Game Logic through reveal sequences, and assert on resulting cell states, cascade coverage and game state transitions (architecture/10-quality-requirements.md — QT-1, QT-3, QR-3, QR-4).
 - **FE scenarios:** manual GUI verification. The User Interface renders without automated headless testing (architecture/11-risks-and-technical-debts.md — TD-3: UI Not Covered by Automated Tests).
-- **INFRA-002.1:** automated — run `docker run --rm kata-tests` after building per BOARD-INFRA-001.1 and confirm exit code 0 with no Tkinter errors.
-- **INFRA-002.2:** architectural inspection confirming the synchronous call model, supplemented by manual desktop verification that the board updates completely after a single player action with no perceptible delay.
+- **INFRA-002.1:** automated headless Docker/CI — run `docker run --rm kata-tests` after building per `BOARD-INFRA-001.1` and confirm exit code 0 with no Tkinter errors.
+- **INFRA-002.2:** inspect the synchronous call model and manually confirm that a single player action completes the visible cascade with no perceptible delay in both the native and containerized desktop applications.
 
 ---
 
@@ -1220,7 +1223,7 @@ SO THAT Game Logic returns the complete updated game state before the User Inter
 - The specific visual appearance of revealed cells, mine cells and the win/loss message is an implementation decision for the UI layer, addressed in UI-STORY-001 and UI-STORY-002.
 - Input filtering of reveal requests for already-revealed cells is primarily the responsibility of the User Interface (architecture/08-cross-cutting-concepts.md — Input Validation). The Game Logic second-check in GAME-BE-002.1-S2 is a defensive safeguard, not a primary responsibility.
 - Post-game input rejection is the primary responsibility of GAME-STORY-004. The assertion that no further actions are processed in GAME-BE-002.3-S1 records the state transition; it does not duplicate the full input rejection requirement.
-- No deployment, runtime, storage or messaging infrastructure beyond what is established in GAME-INFRA-001.1, GAME-INFRA-001.2 and BOARD-INFRA-001.1 is introduced by this story.
+- Reuse native runtime (`GAME-INFRA-001.1`), shared containerized deployment (`BOARD-INFRA-001.4`), in-memory state (`GAME-INFRA-001.2`), and headless Docker/CI (`BOARD-INFRA-001.1`). This story introduces no new deployment, runtime, storage or messaging infrastructure.
 
 ---
 
@@ -1363,7 +1366,10 @@ SO THAT I can verify flag behavior in the same reproducible environment used for
 
 ## Verification approach
 
-Use headless pytest for BE and INFRA, and manual desktop checks for the three Original scenarios. Inspect or trace FE call boundaries to confirm one Game Logic call for an unrevealed cell and none for a revealed cell. This directly covers **FG-4**, **QU-5**, the revealed-cell right-click case of **QR-2**, and headless execution of these tests under **QT-1**.
+- **Headless Docker/CI:** Use pytest for BE and `GAME-INFRA-003.1-S1` via `BOARD-INFRA-001.1`.
+- **Manual desktop:** Check the three Original scenarios in both the native application and the containerized application launched via `BOARD-INFRA-001.4`. Inspect or trace FE call boundaries to confirm one Game Logic call for an unrevealed cell and none for a revealed cell.
+
+This directly covers **FG-4**, **QU-5**, the revealed-cell right-click case of **QR-2**, and headless execution of these tests under **QT-1**.
 
 ---
 
@@ -1459,7 +1465,8 @@ SO THAT both terminal states can be tested in the reproducible automated suite.
 
 ## Verification and coverage
 
-- Verify the original scenario manually in the desktop app. Inspect or trace the FE boundary to confirm that no board action is forwarded. Use headless pytest for BE and INFRA.
+- **Manual desktop:** Verify the original scenario in both the native application and the containerized application launched via `BOARD-INFRA-001.4`. Inspect or trace the FE boundary to confirm that no board action is forwarded.
+- **Headless Docker/CI:** Use pytest for BE and `GAME-INFRA-004.1-S1` via `BOARD-INFRA-001.1`.
 - Reuse the approved win/loss and restart scenarios to establish terminal states and verify that New Game still works. The active-game revealed-cell cases remain covered by `GAME-BE-002.1-S2` and `GAME-STORY-003-S2`; they are not repeated here.
 - Directly covers the **post-game branch of QR-2** and headless execution for these tests under **QT-1**. It supports **QR-1** indirectly; it does not verify full-session reliability.
 

@@ -83,7 +83,7 @@ This verifies the sequence at the UI–Game Logic boundary. The individual revea
 
 **Story ID:** UI-INFRA-001.1\
 **Parent Story:** `UI-STORY-001`\
-**Dependencies:** Reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment; reuses `GAME-INFRA-001.1`–`GAME-INFRA-001.4` and `GAME-INFRA-002.2` for local runtime, in-memory state, event handling and diagnostics.\
+**Dependencies:** Reuses `BOARD-INFRA-001.1` for the headless Docker build-and-test environment and `BOARD-INFRA-001.4` for containerized application deployment; reuses `GAME-INFRA-001.1`–`GAME-INFRA-001.4` and `GAME-INFRA-002.2` for local runtime, in-memory state, event handling and diagnostics.\
 **Architecture references:** `architecture/07-deployment-view.md` — Runtime Structure; Relationship Between Application, Python Runtime, and Operating System; `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/11-risks-and-technical-debts.md` — TD-3: UI Not Covered by Automated Tests.
 
 AS A developer\
@@ -99,11 +99,11 @@ SO THAT the UI event path is checked where it actually runs.
 **WHEN** a tester performs the clicks in `UI-STORY-001-S1` using the desktop mouse\
 **THEN** the existing Tkinter event loop delivers both clicks and the same application window shows their results in order, without restarting the process or using an external service.
 
-**Infrastructure scope:** The BE sequence (`UI-BE-001.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). GUI verification of the Original and FE scenarios is manual on the local desktop — Docker provides no display and the UI layer is not covered by automated tests (TD-3). Reuse local deployment, in-memory state, synchronous event handling, and existing diagnostics. No new persistent storage, messaging, monitoring, or GUI automation is required.
+**Infrastructure scope:** The BE sequence (`UI-BE-001.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). GUI verification is manual in both native and containerized desktop sessions (TD-3); use `BOARD-INFRA-001.4` for the containerized session. Reuse in-memory state, synchronous event handling, and existing diagnostics. No new persistent storage, messaging, monitoring, or GUI automation is required.
 
 ## Verification and coverage
 
-- Check Original and FE behavior manually on a desktop, using a rectangular test layout without adding a player configuration feature. Inspect or trace the UI–Game Logic calls to verify action, coordinate, and filtering. Run the BE sequence with headless pytest.
+- Check Original and FE behavior manually in native and containerized desktop sessions, using a rectangular test layout without adding a player configuration feature. Run the mixed-input check (`UI-INFRA-001.1-S1`) in both sessions. Inspect or trace the UI–Game Logic calls to verify action, coordinate, and filtering. Run the BE sequence with headless pytest.
 - The new scenarios verify **FG-1, FG-2, FG-4, QU-2, QU-5**, and the active-game left-click case of **QR-2**. Reuse `GAME-STORY-001-S1/S2` for startup and New Game (**QU-1**, **QU-4**) and `GAME-FE-002.2-S1` for the loss display (**QU-3**). Revealed-cell right-click and post-game filtering are already covered by `GAME-FE-003.1-S2` and `GAME-FE-004.1-S1`.
 - This bundle verifies which cell is shown and updated, not how each state is styled. Visual representation remains in `UI-STORY-002`.
 
@@ -186,7 +186,7 @@ This adds coverage for flags in the existing loss result, not a new game rule or
 
 **Story ID:** UI-INFRA-002.1\
 **Parent Story:** `UI-STORY-002`\
-**Dependencies:** Reuses `UI-INFRA-001.1`; reuses `BOARD-INFRA-001.1` for the Docker build-and-test environment.\
+**Dependencies:** Reuses `UI-INFRA-001.1` for desktop verification, `BOARD-INFRA-001.4` for containerized application deployment, and `BOARD-INFRA-001.1` for the headless Docker build-and-test environment.\
 **Architecture references:** `architecture/07-deployment-view.md` — Runtime Structure; Relationship Between Application, Python Runtime, and Operating System; `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/11-risks-and-technical-debts.md` — TD-3: UI Not Covered by Automated Tests.
 
 AS A developer\
@@ -202,10 +202,10 @@ SO THAT I can check what a player actually sees, not just the state returned by 
 **WHEN** a tester inspects the active board and then reveals the unflagged mine\
 **THEN** the same window shows the transition from concealed mines to visible mine positions and a loss message. The check uses the existing event loop and in-memory game, without restarting the process or requiring GUI automation or external services.
 
-**Infrastructure scope:** The BE loss-result case (`UI-BE-002.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). Visual state verification of the Original and FE scenarios is manual on the local desktop — Docker provides no display and the UI layer is not covered by automated tests (TD-3). No new deployment, storage, event handling, or diagnostics are required.
+**Infrastructure scope:** The BE loss-result case (`UI-BE-002.1-S1`) runs headlessly inside Docker via `docker run --rm kata-tests` (BOARD-INFRA-001.1). Visual state verification is manual in both native and containerized desktop sessions (TD-3); use `BOARD-INFRA-001.4` for the containerized session. No new deployment, storage, event handling, or diagnostics are required.
 
 ## Verification and coverage
 
-- Verify the Original, FE, and INFRA scenarios manually on the desktop. Use headless pytest for the BE loss-result case.
+- Verify the Original, FE, and INFRA scenarios manually in native and containerized desktop sessions, including `UI-INFRA-002.1-S1` in each. Use headless pytest for the BE loss-result case.
 - Reuse `GAME-FE-002.1-S1/S2` for ordinary and cascade reveal rendering, `GAME-FE-002.2-S1` and `GAME-FE-002.3-S1` for loss and win messages, and `GAME-FE-003.1-S1` for flag placement and removal. Keep the existing timing checks for **QU-2, QU-3, and QU-5**; this bundle adds checks for visual distinction and information visibility.
 - No colors, icons, fonts, or layouts are prescribed. This bundle adds no mine-visibility rule for a win.
