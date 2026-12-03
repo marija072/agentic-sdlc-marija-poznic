@@ -316,7 +316,15 @@ def test_board_be_002_1_s5_cell_states_are_mutually_exclusive():
 
 def test_board_be_003_1_s1_valid_boundary_coordinates_work(monkeypatch):
     # GIVEN
-    board = Board(3, 5, 1)
+    monkeypatch.setattr(
+        "src.board.random.sample",
+        lambda cells, _count: [cells[0], cells[8], cells[14]],
+    )
+    expected_counts = (
+        (None, 1, 1, 1, 1),
+        (1, 1, 1, None, 2),
+        (0, 0, 1, 2, None),
+    )
 
     coordinates = [
         (0, 0),
@@ -330,13 +338,37 @@ def test_board_be_003_1_s1_valid_boundary_coordinates_work(monkeypatch):
         (1, 3),
     ]
 
-    # WHEN / THEN
-    for row, col in coordinates:
-        cell = board.get_cell(row, col)
-        assert cell is board.grid[row][col]
+    updates = [
+        ("mark_revealed", "hidden", "revealed"),
+        ("mark_flagged", "hidden", "flagged"),
+        ("clear_flag", "flagged", "hidden"),
+    ]
 
-        board.mark_revealed(row, col)
-        assert cell.state == "revealed"
+    def snapshot(board):
+        return {
+            (row, col): (cell.is_mine, cell.adjacent_mine_count, cell.state)
+            for row, cells in enumerate(board.grid)
+            for col, cell in enumerate(cells)
+        }
+
+    for row, col in coordinates:
+        for operation, initial_state, requested_state in updates:
+            # GIVEN
+            board = Board(3, 5, 3)
+            board.grid[row][col].state = initial_state
+            before = snapshot(board)
+            count = expected_counts[row][col]
+
+            # WHEN
+            cell = board.get_cell(row, col)
+            read = (cell.is_mine, cell.adjacent_mine_count, cell.state)
+            getattr(board, operation)(row, col)
+
+            # THEN
+            assert cell is board.grid[row][col], (row, col, operation)
+            assert read == (count is None, count, initial_state), (row, col, operation)
+            expected = {**before, (row, col): (count is None, count, requested_state)}
+            assert snapshot(board) == expected, (row, col, operation)
 
 
 def test_board_be_003_1_s2_invalid_reads_raise_exception():
