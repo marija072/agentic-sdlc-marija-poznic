@@ -467,3 +467,29 @@ def test_game_be_003_1_s1_toggles_only_the_addressed_unrevealed_cell(
         dimensions,
         tuple(tuple(cell_row) for cell_row in expected_cells),
     )
+
+
+def test_game_be_003_1_s2_toggling_a_revealed_cell_does_not_mutate_the_board(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    board = state.board
+    board.mark_revealed(1, 0)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    with (
+        patch.object(board, "mark_flagged", wraps=board.mark_flagged) as mark_flagged,
+        patch.object(board, "clear_flag", wraps=board.clear_flag) as clear_flag,
+        patch.object(
+            board, "mark_revealed", wraps=board.mark_revealed
+        ) as mark_revealed,
+    ):
+        updated = game.toggle_flag(state, 1, 0)
+
+    # THEN
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+    mark_flagged.assert_not_called()
+    clear_flag.assert_not_called()
+    mark_revealed.assert_not_called()
