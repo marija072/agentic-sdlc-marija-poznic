@@ -15,6 +15,10 @@ class GameState:
     def dimensions(self) -> tuple[int, int]:
         return self.board.rows, self.board.columns
 
+    def visible_adjacent_mine_count(self, row: int, column: int) -> int | None:
+        cell = self.board.get_cell(row, column)
+        return cell.adjacent_mine_count if cell.state == "revealed" else None
+
 
 def new_game(rows: int, columns: int, mine_count: int) -> GameState:
     board = Board(rows, columns, mine_count)

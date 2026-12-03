@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.game import new_game
+from src.game import new_game, reveal_cell
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_TKINTER_TESTS") != "1",
@@ -42,6 +42,37 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
         assert all(
             cell.cget("text") == "" and cell.cget("relief") == "raised"
             for cell in cells
+        )
+    finally:
+        root.destroy()
+
+
+def test_game_fe_002_1_s1_renders_the_adjacent_count_on_the_revealed_cell(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import GameWindow
+
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    parameters = (3, 3, 1)
+    state = reveal_cell(new_game(*parameters), 0, 0)
+    root = tk.Tk()
+
+    try:
+        # WHEN
+        window = GameWindow(root, state, parameters)
+        root.update()
+
+        # THEN
+        cells = window.board_frame.grid_slaves()
+        revealed = window.board_frame.grid_slaves(row=0, column=0)[0]
+        assert len(cells) == 9 and all(cell.winfo_ismapped() for cell in cells)
+        assert revealed.cget("text") == "1"
+        assert revealed.cget("relief") == "sunken"
+        assert all(
+            cell.cget("text") == "" and cell.cget("relief") == "raised"
+            for cell in cells
+            if cell is not revealed
         )
     finally:
         root.destroy()

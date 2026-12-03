@@ -7,7 +7,13 @@ def render_initial_board(parent: tk.Misc, state: GameState) -> None:
     rows, columns = state.dimensions
     for row in range(rows):
         for column in range(columns):
-            cell = tk.Button(parent, text="", width=2, relief=tk.RAISED)
+            count = state.visible_adjacent_mine_count(row, column)
+            cell = tk.Button(
+                parent,
+                text="" if count is None else str(count),
+                width=2,
+                relief=tk.RAISED if count is None else tk.SUNKEN,
+            )
             cell.grid(row=row, column=column)
 
 
