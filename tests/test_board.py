@@ -301,18 +301,17 @@ def test_board_be_002_1_s3_clear_flag_changes_only_the_target_cell():
             assert board.get_cell(row, col).state == state
 
 
-def test_board_be_002_1_s5_cell_state_changes_are_independent():
+def test_board_be_002_1_s5_cell_states_are_mutually_exclusive():
     # GIVEN
     board = Board(3, 3, 1)
+    board.mark_revealed(0, 0)
+    board.mark_flagged(0, 1)
 
     # WHEN
-    board.mark_revealed(0, 0)
-    board.mark_flagged(1, 1)
+    revealed, flagged, hidden = (board.get_cell(0, col).state for col in range(3))
 
     # THEN
-    assert board.grid[0][0].state == "revealed"
-    assert board.grid[1][1].state == "flagged"
-    assert board.grid[2][2].state == "hidden"
+    assert (revealed, flagged, hidden) == ("revealed", "flagged", "hidden")
 
 
 def test_board_be_003_1_s1_valid_boundary_coordinates_work(monkeypatch):
