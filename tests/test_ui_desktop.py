@@ -2,6 +2,7 @@ import os
 import subprocess  # nosec B404 - Used to exercise native startup in isolation.
 import sys
 from pathlib import Path
+from threading import Thread, get_ident
 from unittest.mock import patch
 
 import pytest
@@ -40,6 +41,65 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
             cell.cget("text") == "" and cell.cget("relief") == "raised"
             for cell in cells
         )
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_status):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    parameters = (3, 4, 2)
+    previous = new_game(*parameters)
+    previous.status = completed_status
+    root = tk.Tk()
+    ui_thread = get_ident()
+    events = []
+    render = ui.render_initial_board
+
+    try:
+        window = ui.GameWindow(root, previous, parameters)
+        root.update()
+
+        def request_game(*args):
+            state = new_game(*args)
+            events.append(("game returned", get_ident(), id(state)))
+            return state
+
+        def redraw(parent, state):
+            events.append(("render started", get_ident(), id(state)))
+            render(parent, state)
+
+        def click_new_game():
+            button = window.new_game_button
+            try:
+                for event in ("<Enter>", "<ButtonPress-1>", "<ButtonRelease-1>"):
+                    button.event_generate(event, x=5, y=5, when="now")
+                events.append(("click returned", get_ident(), id(window.state)))
+            finally:
+                root.quit()
+
+        # WHEN
+        with (
+            patch.object(ui, "new_game", side_effect=request_game),
+            patch.object(ui, "render_initial_board", side_effect=redraw),
+            patch.object(
+                Thread, "start", side_effect=AssertionError("Unexpected worker thread")
+            ) as start_worker,
+        ):
+            root.after_idle(click_new_game)
+            root.mainloop()
+
+        # THEN
+        assert events == [
+            ("game returned", ui_thread, id(window.state)),
+            ("render started", ui_thread, id(window.state)),
+            ("click returned", ui_thread, id(window.state)),
+        ]
+        start_worker.assert_not_called()
     finally:
         root.destroy()
 
