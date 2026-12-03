@@ -152,3 +152,19 @@ def test_board_be_001_1_s1_board_created_with_correct_dimensions_and_mine_count(
     # assertion above also satisfies S2's exact-count requirement. No separate
     # test is added because no meaningful RED state can be constructed without
     # violating Python's list semantics.
+
+
+def test_board_infra_001_3_s1_successful_board_creation_prints_diagnostic(
+    capsys,
+):
+    # GIVEN
+    # A board is created successfully.
+
+    # WHEN
+    board = Board(3, 3, 2)
+
+    # THEN
+    captured = capsys.readouterr()
+
+    assert "Board created successfully" in captured.out
+    assert board is not None

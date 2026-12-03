@@ -20,6 +20,7 @@ class Board:
             cell.is_mine = True
 
         self.calculate_adjacent_counts()
+        print("Board created successfully")
 
     def calculate_adjacent_counts(self):
         for row in range(self.rows):
