@@ -167,19 +167,39 @@ def test_game_fe_003_1_s1_right_click_toggles_the_flag_once(
     try:
         window = ui.GameWindow(root, state, parameters)
         root.update()
-        cell = window.board_frame.grid_slaves(row=row, column=column)[0]
-        assert cell.cget("text") == ("F" if initially_flagged else "")
+
+        def board_display():
+            return {
+                (cell.grid_info()["row"], cell.grid_info()["column"]): (
+                    cell.cget("text"),
+                    cell.cget("relief"),
+                    bool(cell.winfo_ismapped()),
+                )
+                for cell in window.board_frame.grid_slaves()
+            }
+
+        before = board_display()
+        assert before[row, column] == ("F" if initially_flagged else "", "raised", True)
 
         # WHEN
         with patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle:
+            cell = window.board_frame.grid_slaves(row=row, column=column)[0]
+            _right_click(root, cell)
+            toggle.assert_called_once_with(state, row, column)
+            after_first = board_display()
+            first_status = window.state.status
+            state_after_first = window.state
+
+            toggle.reset_mock()
+            cell = window.board_frame.grid_slaves(row=row, column=column)[0]
             _right_click(root, cell)
 
         # THEN
-        toggle.assert_called_once_with(state, row, column)
-        displayed = window.board_frame.grid_slaves(row=row, column=column)[0]
-        assert displayed.winfo_ismapped()
-        assert displayed.cget("text") == expected_text
-        assert displayed.cget("relief") == "raised"
+        # GAME-STORY-003-S1: Observe the first change before sending the second click.
+        toggle.assert_called_once_with(state_after_first, row, column)
+        assert after_first == {**before, (row, column): (expected_text, "raised", True)}
+        assert board_display() == before
+        assert first_status == window.state.status == "IN_PROGRESS"
     finally:
         root.destroy()
 
