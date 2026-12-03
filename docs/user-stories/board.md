@@ -488,6 +488,104 @@ SO THAT initialisation problems surface without an external monitoring service.
 
 ---
 
+## BOARD-INFRA-001.4: Local Docker deployment of the playable application
+
+**Story ID:** BOARD-INFRA-001.4
+**Parent Story:** BOARD-STORY-001
+**Verification prerequisite:** An integrated Tkinter application. This is not a prerequisite for implementing or testing Board Management in isolation.
+**Scenario status (S1–S4):** Approved requirements; all four scenarios are not implemented and not verified.
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
+- architecture/07-deployment-view.md — Runtime Structure, Starting the Application
+- architecture/09-architecture-decisions.md — ADR-001, ADR-002
+
+**Course requirement:** [Module 6](https://github.com/LabSoft-AI/Agentic-SDLC-Software-Factory-2026-11-16/blob/main/modules/module-6-project/README.md) requires the playable kata to work via `docker build` and `docker run`.
+
+AS A player
+I WANT to build and run Minesweeper locally in Docker on the Ubuntu/XWayland verification target
+SO THAT I can play the Tkinter game on my desktop without runtime networking or external services.
+
+**Shared infrastructure:** This sub-story defines application deployment for the project. BOARD-INFRA-001.1 remains the separate shared headless Docker test and CI requirement.
+
+### SCENARIO 1: Build the application image
+
+**Scenario ID:** BOARD-INFRA-001.4-S1
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-7
+- architecture/07-deployment-view.md — Starting the Application
+- architecture/09-architecture-decisions.md — ADR-002
+
+**GIVEN**
+* Docker is available and the project documents its application build and run commands.
+
+**WHEN**
+* The developer runs the documented `docker build` command.
+
+**THEN**
+* The build succeeds and produces the application image used by the documented `docker run` command.
+* Building the `kata-tests` image alone does not satisfy this check.
+
+### SCENARIO 2: Play the containerized game on the host desktop
+
+**Scenario ID:** BOARD-INFRA-001.4-S2
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
+- architecture/07-deployment-view.md — Runtime Structure
+- architecture/09-architecture-decisions.md — ADR-002
+
+**GIVEN**
+* The application image is available on an Ubuntu desktop with XWayland.
+* The required local display socket and narrowly provisioned authorization are available.
+
+**WHEN**
+* The player uses the documented `docker run` command and clicks an actionable cell.
+
+**THEN**
+* The actual Tkinter application opens on the host and visibly responds to the click.
+* The application runs as non-root in a single Python process inside the container and keeps game state in memory.
+* Docker networking is disabled; there are no published ports, privileged mode, host IPC sharing, or host networking.
+* Display access is authenticated without unrestricted `xhost` access, and display credentials are absent from the image and logs.
+
+### SCENARIO 3: Close the window and exit the container
+
+**Scenario ID:** BOARD-INFRA-001.4-S3
+
+**Architecture References:**
+- architecture/07-deployment-view.md — Starting the Application
+- architecture/09-architecture-decisions.md — ADR-002, Consequences and Limitations
+
+**GIVEN**
+* The playable window is open from the application container.
+
+**WHEN**
+* The player closes the window.
+
+**THEN**
+* The application container stops without a separate stop command.
+
+### SCENARIO 4: Fail without authorized display access
+
+**Scenario ID:** BOARD-INFRA-001.4-S4
+
+**Architecture References:**
+- architecture/02-constraints.md — TC-7
+- architecture/09-architecture-decisions.md — ADR-002, Decision and Consequences and Limitations
+
+**GIVEN**
+* The local display socket is unavailable or valid display authorization is missing; check each separately.
+
+**WHEN**
+* The tester attempts the documented container launch.
+
+**THEN**
+* Startup fails without opening a playable window or leaving the application container running.
+* Host display access controls remain unchanged.
+
+---
+
 ## Verification Approach
 
 - **Original story scenarios:** verified by confirming that BE unit test results cover the stated grid fixtures, combined with end-to-end manual confirmation that the application initialises and displays a correct board.
@@ -497,6 +595,10 @@ SO THAT initialisation problems surface without an external monitoring service.
 - **INFRA-001.2-S2:** manual verification that relaunching the application starts with a fresh board and no residual data file from the previous session.
 - **INFRA-001.3-S1:** development-time verification that a diagnostic message appears in the console for a successful board creation.
 - **INFRA-001.3-S2:** development-time verification that an injected error propagates as an unsuppressed exception.
+- **INFRA-001.4-S1:** scriptable application image build check, separate from the existing headless test and CI checks.
+- **INFRA-001.4-S2:** manual play on Ubuntu with XWayland, plus inspection of the running container, launch configuration, image, and logs.
+- **INFRA-001.4-S3:** manual window close and Docker status check.
+- **INFRA-001.4-S4:** manual negative checks on the target desktop, with container status and host access settings inspected.
 
 ---
 
@@ -505,7 +607,7 @@ SO THAT initialisation problems surface without an external monitoring service.
 - Mine placement uses Python's standard library random module or equivalent. The specific randomisation method is an implementation decision, not an architecture requirement.
 - The representation of a mine cell's adjacent count field (None, sentinel value, or inaccessible) is an implementation decision to be confirmed during development. The architectural requirement is unambiguous distinguishability from a zero-count safe cell (architecture/12-glossary.md — Adjacent Mine Count, Safe Cell).
 - Emitting a diagnostic message on successful board creation is an approved project-specific development practice. The message content and format are implementation decisions.
-- No deployment, runtime or storage infrastructure beyond what is established in GAME-INFRA-001.1 and GAME-INFRA-001.2 is introduced by this story.
+- Shared Docker application deployment is defined in BOARD-INFRA-001.4. Native runtime and in-memory game state remain covered by GAME-INFRA-001.1 and GAME-INFRA-001.2.
 - The event handling infrastructure category does not apply. Board Management has no event-driven responsibilities.
 - Grid parameter validation (mine count zero, mine count equals or exceeds total cell count) is assigned to Game Logic by the architecture (architecture/11-risks-and-technical-debts.md — R-4: No Input Sanitisation for Grid Parameters). That requirement will be covered by the appropriate GAME story.
 
@@ -518,10 +620,10 @@ SO THAT initialisation problems surface without an external monitoring service.
 | Original stories | 1 |
 | FE sub-stories | 0 (not applicable — reason stated) |
 | BE sub-stories | 2 |
-| INFRA sub-stories | 3 |
-| Total scenarios | 17 |
+| INFRA sub-stories | 4 |
+| Total scenarios | 21 |
 
-Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 3 (BOARD-INFRA-001.1) + 2 (BOARD-INFRA-001.2) + 2 (BOARD-INFRA-001.3) = 17.
+Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 3 (BOARD-INFRA-001.1) + 2 (BOARD-INFRA-001.2) + 2 (BOARD-INFRA-001.3) + 4 (BOARD-INFRA-001.4) = 21.
 
 ---
 

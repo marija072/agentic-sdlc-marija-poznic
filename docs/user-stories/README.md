@@ -151,15 +151,27 @@ their tests implemented.
 > **Note:** These figures reflect requirements documentation progress only,
 > not implementation progress. A bundle is approved when its story, sub-stories
 > and scenarios have been reviewed and explicitly approved.
->
-> **Shared Docker infrastructure:** `BOARD-INFRA-001.1` defines the shared
-> Docker build-and-test environment for the entire project. It covers building
-> the image with `docker build -t kata-tests .`, running the full automated test
-> suite with `docker run --rm kata-tests`, and GitHub Actions CI verification.
-> All other INFRA sub-stories that require automated test execution reference
-> `BOARD-INFRA-001.1` rather than repeating these requirements. GUI-specific
-> verification is performed manually in the local desktop environment; Docker
-> does not provide a display.
+
+### Module 6 INFRA review and verification
+
+All 10 approved bundles were reviewed. Seven bundles received INFRA or
+verification updates. `BOARD-STORY-002`, `BOARD-STORY-003`, and
+`GAME-STORY-005` required no changes.
+
+- **Headless Docker and CI:** `BOARD-INFRA-001.1` in [board.md](board.md)
+  remains the shared build-and-test path: `docker build -t kata-tests .`,
+  `docker run --rm kata-tests`, and GitHub Actions. This path uses no display.
+- **Containerized desktop:** `BOARD-INFRA-001.4` in [board.md](board.md)
+  defines the shared deployment of the playable Tkinter application on the
+  Ubuntu/XWayland verification target under ADR-002. `BOARD-INFRA-001.4-S1`
+  through `BOARD-INFRA-001.4-S4` are approved requirements, all **not implemented
+  and not verified**. The image build is a scriptable check; the window,
+  input, shutdown, and display-access checks require manual verification on
+  the target desktop, supplemented by container inspection. The affected
+  Game and UI containerized checks are pending.
+- **Native desktop:** Native Python/Tkinter execution remains available, with
+  manual verification tracked separately from the containerized and headless
+  checks. Existing Module 5 evidence and pending checks are recorded below.
 
 ### Module 5 verification: BOARD-STORY-001
 
