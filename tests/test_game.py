@@ -295,6 +295,20 @@ def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
     assert updated.board.get_cell(1, 0).state == "flagged"
     assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
 
+    # WHEN the flag is removed from that same cell (GAME-STORY-003-S3)
+    unflagged = game.toggle_flag(updated, 1, 0)
+
+    # THEN removing the flag does not reveal the cell
+    assert unflagged.board.get_cell(1, 0).state == "hidden"
+    assert unflagged.visible_adjacent_mine_count(1, 0) is None
+
+    # WHEN the cell is revealed again
+    revealed = game.reveal_cell(unflagged, 1, 0)
+
+    # THEN the cell is revealed and its count is available to the UI
+    assert revealed.board.get_cell(1, 0).state == "revealed"
+    assert revealed.visible_adjacent_mine_count(1, 0) == 1
+
 
 @pytest.fixture
 def game_with_corner_mine(monkeypatch):
