@@ -66,3 +66,52 @@ with no requirement to save or resume sessions.
 > documentation: technology choice in Chapter 4, component
 > responsibilities in Chapter 5, and scope and persistence
 > constraints in Chapter 2 (SC-3, SC-4).
+
+---
+
+## ADR-002: Local Linux Docker Deployment for the Tkinter Application
+
+### Status
+Accepted (project-level decision; does not imply instructor approval).
+
+### Context
+Module 6 requires the playable kata to run locally via `docker build` and
+`docker run`. ADR-001 specifies a native Python/Tkinter desktop application
+that needs a display. The existing headless Docker test image runs pytest
+and does not demonstrate GUI deployment.
+
+### Decision
+- Preserve native desktop execution and ADR-001. Board Management, Game
+  Logic, and the Tkinter UI remain in one Python process, with game state
+  held only in memory.
+- Target an Ubuntu desktop with XWayland for Docker deployment verification.
+  Run the actual application as a non-root user, with Docker networking
+  disabled, using authenticated X11 access over a local Unix socket to the
+  host display. The socket carries display and input traffic; application
+  components still communicate in-process.
+- Expose only the required display socket and narrowly provisioned
+  authorization material. Keep credentials out of images and logs. Do not
+  use privileged mode, host IPC sharing, host networking, or unrestricted
+  `xhost` access. If authentication fails, do not relax host access controls.
+- Retain the separate headless `kata-tests` Docker path and its GitHub
+  Actions checks.
+
+### Consequences and Limitations
+- **Security:** An authenticated X11 client may observe windows or input or
+  inject events within the same X server, depending on server policy.
+  XWayland does not guarantee isolation between its X11 clients. Use a
+  trusted image in a trusted local desktop session. Read-only mounts do not
+  restrict what the X11 protocol permits.
+- **Portability:** Ubuntu with XWayland is the verification target, not a
+  claim of successful verification. Display socket paths, authorization,
+  user ID mappings, and host security policies can vary. No Docker support
+  is claimed for other Linux setups (including Xorg-only or Wayland without
+  XWayland), headless hosts, remote Docker daemons, or macOS/Windows Docker
+  Desktop. Offline execution applies once the image is available; building
+  or obtaining it may require network access.
+- **Verification:** On the target desktop, verify that the image builds,
+  the container runs non-root with networking disabled and without the
+  prohibited privileges or sharing, the window opens and accepts player
+  input, and closing it exits the container. Check that missing display
+  access or authorization fails without weakening host controls. Headless
+  CI and virtual-display smoke tests do not verify real host integration.
