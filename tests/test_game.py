@@ -229,10 +229,28 @@ def test_game_be_001_2_s1_new_game_replaces_a_completed_game(completed_status):
     assert all(cell.state == "hidden" for row in current.board.grid for cell in row)
 
 
-def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(monkeypatch):
-    # GIVEN
+@pytest.fixture
+def game_with_centre_mine(monkeypatch):
     monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
-    state = new_game(3, 3, 1)
+    return new_game(3, 3, 1)
+
+
+def _snapshot_game_state(state):
+    return (
+        state.status,
+        state.dimensions,
+        tuple(
+            tuple((cell.is_mine, cell.adjacent_mine_count, cell.state) for cell in row)
+            for row in state.board.grid
+        ),
+    )
+
+
+def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
 
     # WHEN
     updated = game.reveal_cell(state, 0, 0)
@@ -248,29 +266,31 @@ def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(monkey
 
 
 def test_game_be_002_1_s2_revealing_an_already_revealed_cell_leaves_state_unchanged(
-    monkeypatch,
+    game_with_centre_mine,
 ):
     # GIVEN
-    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
-    state = new_game(3, 3, 1)
+    state = game_with_centre_mine
     state.board.mark_revealed(0, 0)
-
-    def snapshot(game_state):
-        return (
-            game_state.status,
-            game_state.dimensions,
-            tuple(
-                tuple(
-                    (cell.is_mine, cell.adjacent_mine_count, cell.state) for cell in row
-                )
-                for row in game_state.board.grid
-            ),
-        )
-
-    before = snapshot(state)
+    before = _snapshot_game_state(state)
 
     # WHEN
     updated = game.reveal_cell(state, 0, 0)
 
     # THEN
-    assert snapshot(updated) == before == snapshot(state)
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+
+
+def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    state.board.mark_flagged(1, 0)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    updated = game.reveal_cell(state, 1, 0)
+
+    # THEN
+    assert updated.board.get_cell(1, 0).state == "flagged"
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)

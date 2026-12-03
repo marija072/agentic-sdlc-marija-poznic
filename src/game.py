@@ -26,6 +26,8 @@ def new_game(rows: int, columns: int, mine_count: int) -> GameState:
 
 def reveal_cell(state: GameState, row: int, column: int) -> GameState:
     cell = state.board.get_cell(row, column)
+    if cell.state == "flagged":
+        return state
     if not cell.is_mine and cell.adjacent_mine_count > 0:
         state.board.mark_revealed(row, column)
     return state
