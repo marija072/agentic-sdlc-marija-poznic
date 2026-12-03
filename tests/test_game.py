@@ -388,15 +388,18 @@ def test_game_be_002_3_s2_revealing_the_last_safe_cell_wins_without_flags(
 ):
     # GIVEN
     state = game_with_centre_mine
-    for row in range(3):
-        for column in range(3):
-            if (row, column) not in {(1, 1), (2, 2)}:
-                state.board.mark_revealed(row, column)
+    first_seven = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
 
     # WHEN
+    intermediate_statuses = []
+    for row, column in first_seven:
+        state = game.reveal_cell(state, row, column)
+        intermediate_statuses.append(state.status)
     updated = game.reveal_cell(state, 2, 2)
 
     # THEN
+    # GAME-STORY-002-S5: Only the eighth reveal wins the unflagged game.
+    assert intermediate_statuses == ["IN_PROGRESS"] * 7
     assert updated.status == "WON"
     assert updated.board.get_cell(2, 2).adjacent_mine_count == 1
     assert [[cell.state for cell in row] for row in updated.board.grid] == [
