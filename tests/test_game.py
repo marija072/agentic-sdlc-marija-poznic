@@ -1,5 +1,10 @@
+import json
+import os
+import subprocess  # nosec B404 - Used for process isolation in tests.
+import sys
 from importlib import import_module
 from importlib.util import find_spec
+from pathlib import Path
 from unittest.mock import patch
 
 from src.board import Board
@@ -63,3 +68,51 @@ def test_game_infra_001_2_s1_new_game_keeps_state_and_configuration_in_memory(
     assert sum(cell.is_mine for row in state.board.grid for cell in row) == mine_count
     connect.assert_not_called()
     assert not list(tmp_path.iterdir())
+
+
+def test_game_infra_001_2_s2_game_state_is_not_restored_after_process_exit(tmp_path):
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONPATH": str(project_root)}
+    script = """
+import contextlib
+import io
+import json
+import sys
+
+from src.game import new_game
+
+with contextlib.redirect_stdout(io.StringIO()):
+    state = new_game(2, 3, 1)
+
+if sys.argv[1] == "first":
+    state.board.mark_revealed(0, 0)
+    state.board.mark_flagged(0, 1)
+    state.status = "LOST"
+
+print(json.dumps({
+    "status": state.status,
+    "cells": [cell.state for row in state.board.grid for cell in row],
+}))
+"""
+
+    def run_session(session):
+        result = subprocess.run(  # nosec B603 - Fixed script and arguments; no shell.
+            [sys.executable, "-c", script, session],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=tmp_path,
+            env=env,
+        )
+        return json.loads(result.stdout)
+
+    previous = run_session("first")
+
+    # WHEN
+    fresh = run_session("second")
+
+    # THEN
+    assert previous["status"] == "LOST"
+    assert previous["cells"][:2] == ["revealed", "flagged"]
+    assert fresh == {"status": "IN_PROGRESS", "cells": ["hidden"] * 6}
