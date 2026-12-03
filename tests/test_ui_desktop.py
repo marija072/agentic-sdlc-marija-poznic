@@ -130,6 +130,19 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
+def _right_click(root, cell):
+    def dispatch():
+        try:
+            cell.event_generate("<ButtonPress-3>", x=5, y=5, when="now")
+            cell.event_generate("<ButtonRelease-3>", x=5, y=5, when="now")
+        finally:
+            root.quit()
+
+    root.after_idle(dispatch)
+    root.mainloop()
+    root.update_idletasks()
+
+
 @pytest.mark.parametrize(
     ("initially_flagged", "expected_text"),
     [(False, "F"), (True, "")],
@@ -157,18 +170,9 @@ def test_game_fe_003_1_s1_right_click_toggles_the_flag_once(
         cell = window.board_frame.grid_slaves(row=row, column=column)[0]
         assert cell.cget("text") == ("F" if initially_flagged else "")
 
-        def right_click():
-            try:
-                cell.event_generate("<ButtonPress-3>", x=5, y=5, when="now")
-                cell.event_generate("<ButtonRelease-3>", x=5, y=5, when="now")
-            finally:
-                root.quit()
-
         # WHEN
         with patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle:
-            root.after_idle(right_click)
-            root.mainloop()
-        root.update_idletasks()
+            _right_click(root, cell)
 
         # THEN
         toggle.assert_called_once_with(state, row, column)
@@ -176,6 +180,49 @@ def test_game_fe_003_1_s1_right_click_toggles_the_flag_once(
         assert displayed.winfo_ismapped()
         assert displayed.cget("text") == expected_text
         assert displayed.cget("relief") == "raised"
+    finally:
+        root.destroy()
+
+
+def test_game_fe_003_1_s2_right_click_on_a_revealed_cell_leaves_display_unchanged(
+    monkeypatch,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    parameters = (3, 3, 1)
+    state = reveal_cell(new_game(*parameters), 1, 2)
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+        target = window.board_frame.grid_slaves(row=1, column=2)[0]
+
+        def display():
+            return [
+                (cell, cell.cget("text"), cell.cget("relief"))
+                for cell in window.board_frame.grid_slaves()
+            ]
+
+        previous_display = display()
+        previous_windows = root.winfo_children()
+
+        # WHEN
+        with (
+            patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle,
+            patch.object(root, "report_callback_exception") as report_error,
+        ):
+            _right_click(root, target)
+
+        # THEN
+        toggle.assert_not_called()
+        assert display() == previous_display
+        assert root.winfo_children() == previous_windows
+        report_error.assert_not_called()
     finally:
         root.destroy()
 

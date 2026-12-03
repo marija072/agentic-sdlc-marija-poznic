@@ -46,6 +46,8 @@ class GameWindow:
         self._redraw_board()
 
     def _toggle_flag(self, row: int, column: int, _event: tk.Event) -> None:
+        if self.state.is_cell_revealed(row, column):
+            return
         self.state = toggle_flag(self.state, row, column)
         self._redraw_board()
 
