@@ -375,3 +375,26 @@ def test_game_be_002_3_s1_revealing_a_mine_exposes_all_mines_and_sets_lost(monke
         ["hidden", "revealed", "hidden"],
         ["hidden", "hidden", "revealed"],
     ]
+
+
+def test_game_be_002_3_s2_revealing_the_last_safe_cell_wins_without_flags(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    for row in range(3):
+        for column in range(3):
+            if (row, column) not in {(1, 1), (2, 2)}:
+                state.board.mark_revealed(row, column)
+
+    # WHEN
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    assert updated.status == "WON"
+    assert updated.board.get_cell(2, 2).adjacent_mine_count == 1
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["revealed", "revealed", "revealed"],
+        ["revealed", "hidden", "revealed"],
+        ["revealed", "revealed", "revealed"],
+    ]

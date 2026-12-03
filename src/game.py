@@ -56,4 +56,9 @@ def reveal_cell(state: GameState, row: int, column: int) -> GameState:
                 if (near_row, near_column) != (row, column)
             )
 
+    if state.status == "IN_PROGRESS":
+        cells = (board.get_cell(r, c) for r in range(rows) for c in range(columns))
+        if all(cell.is_mine or cell.state == "revealed" for cell in cells):
+            state.status = "WON"
+
     return state
