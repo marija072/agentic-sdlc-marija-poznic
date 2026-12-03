@@ -54,3 +54,23 @@ def test_board_story_001_s2_board_reports_zero_away_from_clustered_mines(monkeyp
 
     # THEN
     _assert_cell_layout(board, mine_positions, expected_counts)
+
+
+def test_board_story_001_s3_board_counts_edges_and_corners_without_wraparound(
+    monkeypatch,
+):
+    # GIVEN
+    rows = columns = 3
+    mine_positions = {(0, 0)}
+    expected_counts = (
+        (None, 1, 0),
+        (1, 1, 0),
+        (0, 0, 0),
+    )
+    _fix_mine_positions(monkeypatch, columns, mine_positions)
+
+    # WHEN
+    board = Board(rows, columns, len(mine_positions))
+
+    # THEN
+    _assert_cell_layout(board, mine_positions, expected_counts)
