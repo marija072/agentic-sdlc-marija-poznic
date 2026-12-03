@@ -130,6 +130,74 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
+def test_game_infra_002_2_s1_cascade_returns_complete_state_before_redraw(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
+    parameters = (3, 3, 1)
+    state = new_game(*parameters)
+    root = tk.Tk()
+    ui_thread = get_ident()
+    events = []
+    visible_at_return = []
+    render_board = ui.render_initial_board
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+
+        def track_render(parent, updated):
+            events.append(("render", get_ident(), id(updated), updated.status))
+            render_board(parent, updated)
+
+        def submit_reveal():
+            try:
+                started = monotonic()
+                updated = reveal_cell(window.state, 2, 2)
+                returned = monotonic()
+                events.append(("return", get_ident(), id(updated), updated.status))
+                visible_at_return.append(
+                    sum(
+                        updated.visible_adjacent_mine_count(row, column) is not None
+                        for row in range(3)
+                        for column in range(3)
+                    )
+                )
+                window.state = updated
+                window._redraw_board()
+                root.update_idletasks()
+                redraw_ms = (monotonic() - started) * 1000
+                print(
+                    f"Game Logic: {(returned - started) * 1000:.1f} ms; "
+                    f"test callback through redraw: {redraw_ms:.1f} ms"
+                )
+            finally:
+                root.quit()
+
+        # WHEN
+        with (
+            patch.object(ui, "render_initial_board", side_effect=track_render),
+            patch.object(
+                Thread, "start", side_effect=AssertionError("Unexpected worker thread")
+            ) as start_worker,
+        ):
+            root.after_idle(submit_reveal)
+            root.mainloop()
+
+        # THEN
+        assert visible_at_return == [8]
+        assert events == [
+            ("return", ui_thread, id(window.state), "WON"),
+            ("render", ui_thread, id(window.state), "WON"),
+        ]
+        start_worker.assert_not_called()
+    finally:
+        root.destroy()
+
+
 def test_game_fe_002_2_s1_first_loss_render_shows_all_mines_and_game_over(monkeypatch):
     # GIVEN
     import tkinter as tk
