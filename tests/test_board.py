@@ -252,3 +252,97 @@ def test_board_be_002_1_s5_cell_state_changes_are_independent():
     assert board.grid[0][0].state == "revealed"
     assert board.grid[1][1].state == "flagged"
     assert board.grid[2][2].state == "hidden"
+
+
+def test_board_be_003_1_s1_valid_boundary_coordinates_work(monkeypatch):
+    # GIVEN
+    board = Board(3, 5, 1)
+
+    coordinates = [
+        (0, 0),
+        (0, 4),
+        (2, 0),
+        (2, 4),
+        (0, 2),
+        (2, 2),
+        (1, 0),
+        (1, 4),
+        (1, 3),
+    ]
+
+    # WHEN / THEN
+    for row, col in coordinates:
+        cell = board.get_cell(row, col)
+        assert cell is board.grid[row][col]
+
+        board.mark_revealed(row, col)
+        assert cell.state == "revealed"
+
+
+def test_board_be_003_1_s2_invalid_reads_raise_exception():
+    # GIVEN
+    board = Board(3, 5, 1)
+
+    invalid_coordinates = [
+        (-1, 2),
+        (1, -1),
+        (3, 2),
+        (1, 5),
+        (4, 2),
+        (1, 6),
+        (-1, 5),
+    ]
+
+    # WHEN / THEN
+    for row, col in invalid_coordinates:
+        with pytest.raises(IndexError):
+            board.get_cell(row, col)
+
+
+def test_board_be_003_1_s3_invalid_updates_leave_board_unchanged():
+    # GIVEN
+    board = Board(3, 5, 2)
+
+    board.mark_revealed(0, 0)
+    board.mark_flagged(1, 1)
+
+    invalid_coordinates = [
+        (-1, 2),
+        (1, -1),
+        (3, 2),
+        (1, 5),
+        (4, 2),
+        (1, 6),
+        (-1, 5),
+    ]
+
+    def snapshot():
+        return (
+            board.rows,
+            board.columns,
+            [
+                [
+                    (
+                        cell.is_mine,
+                        cell.adjacent_mine_count,
+                        cell.state,
+                    )
+                    for cell in row
+                ]
+                for row in board.grid
+            ],
+        )
+
+    # WHEN / THEN
+    for row, col in invalid_coordinates:
+        before = snapshot()
+
+        for operation in (
+            board.mark_revealed,
+            board.mark_flagged,
+            board.clear_flag,
+        ):
+            with pytest.raises(IndexError):
+                operation(row, col)
+
+            assert snapshot() == before

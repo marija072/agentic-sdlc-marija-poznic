@@ -43,6 +43,9 @@ class Board:
                 cell.adjacent_mine_count = count
 
     def get_cell(self, row, col):
+        if not (0 <= row < self.rows and 0 <= col < self.columns):
+            raise IndexError("Cell coordinates out of bounds")
+
         return self.grid[row][col]
 
     def mark_revealed(self, row, col):
