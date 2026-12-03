@@ -78,6 +78,58 @@ def test_game_fe_002_1_s1_renders_the_adjacent_count_on_the_revealed_cell(monkey
         root.destroy()
 
 
+def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[3]]
+    )
+    parameters = (4, 4, 2)
+    state = new_game(*parameters)
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+        updated = reveal_cell(state, 3, 0)
+
+        # WHEN
+        with patch.object(
+            ui, "render_initial_board", wraps=ui.render_initial_board
+        ) as render:
+            window.state = updated
+            window._redraw_board()
+            root.update()
+
+        # THEN
+        render.assert_called_once_with(window.board_frame, updated)
+        cells = window.board_frame.grid_slaves()
+        assert len(cells) == 16 and all(cell.winfo_ismapped() for cell in cells)
+        observed = {
+            (cell.grid_info()["row"], cell.grid_info()["column"]): (
+                cell.cget("text"),
+                cell.cget("relief"),
+            )
+            for cell in cells
+        }
+        expected_rows = [
+            ("", "raised"),
+            ("1", "sunken"),
+            ("0", "sunken"),
+            ("0", "sunken"),
+        ]
+        assert observed == {
+            (row, column): expected
+            for row, expected in enumerate(expected_rows)
+            for column in range(4)
+        }
+    finally:
+        root.destroy()
+
+
 @pytest.mark.parametrize("completed_status", ["WON", "LOST"])
 def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_status):
     # GIVEN
