@@ -334,3 +334,23 @@ def test_game_be_002_2_s2_cascade_leaves_flagged_cell_unrevealed(monkeypatch):
         ["revealed", "revealed", "revealed"],
     ]
     assert updated.status == "IN_PROGRESS"
+
+
+def test_game_be_002_2_s3_cascade_stops_at_numbered_boundary_cells(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[3]]
+    )
+    state = new_game(4, 4, 2)
+
+    # WHEN
+    updated = game.reveal_cell(state, 3, 0)
+
+    # THEN
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["hidden"] * 4,  # Both mines and the two safe cells beyond the boundary.
+        ["revealed"] * 4,  # Numbered boundary.
+        ["revealed"] * 4,
+        ["revealed"] * 4,
+    ]
+    assert updated.status == "IN_PROGRESS"
