@@ -316,3 +316,21 @@ def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(monkeypat
     assert {position for position, status in states.items() if status == "hidden"} == {
         mine
     }
+
+
+def test_game_be_002_2_s2_cascade_leaves_flagged_cell_unrevealed(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
+    state = new_game(3, 3, 1)
+    state.board.mark_flagged(0, 2)
+
+    # WHEN
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["hidden", "revealed", "flagged"],
+        ["revealed", "revealed", "revealed"],
+        ["revealed", "revealed", "revealed"],
+    ]
+    assert updated.status == "IN_PROGRESS"
