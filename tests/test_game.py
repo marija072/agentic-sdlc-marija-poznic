@@ -433,3 +433,37 @@ def test_game_be_002_3_s3_winning_cascade_returns_won_in_the_same_update(
         for cell in row
     )
     assert updated.status == "WON"
+
+
+@pytest.mark.parametrize(
+    ("initial_state", "expected_state", "board_method"),
+    [
+        ("hidden", "flagged", "mark_flagged"),
+        ("flagged", "hidden", "clear_flag"),
+    ],
+)
+def test_game_be_003_1_s1_toggles_only_the_addressed_unrevealed_cell(
+    game_with_centre_mine, initial_state, expected_state, board_method
+):
+    # GIVEN
+    state = game_with_centre_mine
+    row, column = 1, 0
+    if initial_state == "flagged":
+        state.board.mark_flagged(row, column)
+    _, dimensions, cells = _snapshot_game_state(state)
+    expected_cells = [list(cell_row) for cell_row in cells]
+    is_mine, count, _ = expected_cells[row][column]
+    expected_cells[row][column] = (is_mine, count, expected_state)
+    update_cell = getattr(state.board, board_method)
+
+    # WHEN
+    with patch.object(state.board, board_method, wraps=update_cell) as update:
+        updated = game.toggle_flag(state, row, column)
+
+    # THEN
+    update.assert_called_once_with(row, column)
+    assert _snapshot_game_state(updated) == (
+        "IN_PROGRESS",
+        dimensions,
+        tuple(tuple(cell_row) for cell_row in expected_cells),
+    )

@@ -72,3 +72,13 @@ def reveal_cell(state: GameState, row: int, column: int) -> GameState:
             state.status = "WON"
 
     return state
+
+
+def toggle_flag(state: GameState, row: int, column: int) -> GameState:
+    board = state.board
+    cell_state = board.get_cell(row, column).state
+    if cell_state == "hidden":
+        board.mark_flagged(row, column)
+    elif cell_state == "flagged":
+        board.clear_flag(row, column)
+    return state
