@@ -269,9 +269,22 @@ def test_game_fe_002_3_s1_renders_a_win_message_without_exposing_mines(monkeypat
         ]
         assert [message.cget("text") for message in messages] == ["You Win!"]
         assert messages[0].winfo_ismapped() and messages[0].winfo_toplevel() is root
-        mine = window.board_frame.grid_slaves(row=0, column=0)[0]
-        assert mine.winfo_ismapped()
-        assert mine.cget("text") == "" and mine.cget("relief") == "raised"
+
+        # GAME-STORY-002-S2: All eight counts are visible on the winning layout.
+        cells = [
+            [
+                window.board_frame.grid_slaves(row=row, column=column)[0]
+                for column in range(3)
+            ]
+            for row in range(3)
+        ]
+        assert all(cell.winfo_ismapped() for row in cells for cell in row)
+        assert [[cell.cget("text") for cell in row] for row in cells] == [
+            ["", "1", "0"],
+            ["1", "1", "0"],
+            ["0", "0", "0"],
+        ]
+        assert cells[0][0].cget("relief") == "raised"
     finally:
         root.destroy()
 
