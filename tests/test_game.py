@@ -161,3 +161,47 @@ with patch("src.game.Board", side_effect=error):
     assert result.returncode != 0
     assert "Traceback (most recent call last):" in result.stderr
     assert "RuntimeError: Simulated initialisation error" in result.stderr
+
+
+def test_game_be_001_1_s2_initialises_without_a_display_or_tkinter():
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"DISPLAY", "WAYLAND_DISPLAY"}
+    }
+    script = """
+import sys
+
+from pytest import MonkeyPatch
+
+tkinter_imports = []
+
+def record_import(event, args):
+    if event == "import" and args[0].split(".")[0] in {"tkinter", "_tkinter"}:
+        tkinter_imports.append(args[0])
+
+sys.addaudithook(record_import)
+
+from tests.test_game import (
+    test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress,
+)
+
+with MonkeyPatch.context() as monkeypatch:
+    test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(monkeypatch)
+
+assert not tkinter_imports, tkinter_imports
+"""
+
+    # WHEN
+    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+        env=env,
+    )
+
+    # THEN
+    assert result.returncode == 0, result.stderr
