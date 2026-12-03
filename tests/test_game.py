@@ -245,3 +245,32 @@ def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(monkey
         ["hidden", "hidden", "hidden"],
     ]
     assert updated.status == "IN_PROGRESS"
+
+
+def test_game_be_002_1_s2_revealing_an_already_revealed_cell_leaves_state_unchanged(
+    monkeypatch,
+):
+    # GIVEN
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    state = new_game(3, 3, 1)
+    state.board.mark_revealed(0, 0)
+
+    def snapshot(game_state):
+        return (
+            game_state.status,
+            game_state.dimensions,
+            tuple(
+                tuple(
+                    (cell.is_mine, cell.adjacent_mine_count, cell.state) for cell in row
+                )
+                for row in game_state.board.grid
+            ),
+        )
+
+    before = snapshot(state)
+
+    # WHEN
+    updated = game.reveal_cell(state, 0, 0)
+
+    # THEN
+    assert snapshot(updated) == before == snapshot(state)
