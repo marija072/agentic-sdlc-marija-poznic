@@ -11,6 +11,10 @@ class GameState:
     board: Board
     status: str
 
+    @property
+    def dimensions(self) -> tuple[int, int]:
+        return self.board.rows, self.board.columns
+
 
 def new_game(rows: int, columns: int, mine_count: int) -> GameState:
     board = Board(rows, columns, mine_count)
