@@ -154,7 +154,7 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         "src.board.random.sample", lambda cells, _count: [cells[0], cells[3]]
     )
     parameters = (4, 4, 2)
-    state = new_game(*parameters)
+    state = toggle_flag(new_game(*parameters), 0, 3)
     root = tk.Tk()
 
     try:
@@ -187,11 +187,15 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
             ("0", "sunken"),
             ("0", "sunken"),
         ]
-        assert observed == {
+        expected_display = {
             (row, column): expected
             for row, expected in enumerate(expected_rows)
             for column in range(4)
         }
+        # UI-FE-002.1-S1: The flagged mine shows only a flag alongside hidden
+        # cells and the revealed zero counts.
+        expected_display[0, 3] = ("F", "raised")
+        assert observed == expected_display
     finally:
         root.destroy()
 
