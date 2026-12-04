@@ -1,36 +1,149 @@
-# Agentic SDLC: Building a Software Factory
+# Minesweeper
 
-This repository contains the course project for **Agentic SDLC: Building a Software Factory** — a hands-on programme where each module produces a working AI agent that automates a phase of the software development lifecycle. By the end of the course the agents compose into an end-to-end software factory capable of taking a requirement from idea to deployed, tested code.
+An interactive desktop implementation of the Minesweeper kata,
+developed as the final project for the **Agentic SDLC:
+Building a Software Factory** course.
 
-## Course Progress
+The project extends the original mine-counting kata into a
+complete playable desktop game and demonstrates an end-to-end
+AI-assisted software development lifecycle.
 
-- [x] Module 1: Git — workflow agent
-- [x] Module 2: Software Architecture — arc42 design agent
-- [x] Module 3: Software Requirements — user story derivation agent
-- [ ] Module 4: CI/CD — deployment pipeline agent
-- [ ] Module 5: TDD/BDD — multi-agent test system
-- [ ] Module 6: Final Project — individual kata using all agents
+## Features
 
-## Module 4: CI/CD
+- Random mine placement and adjacent mine counting.
+- Left-click cell reveal.
+- Right-click flag placement and removal.
+- Automatic cascade reveal of zero-count cells.
+- Win and loss detection.
+- Complete mine visibility after a loss.
+- Input rejection after the game ends.
+- New Game without restarting the application.
+- Native and containerized desktop execution.
+- In-memory game state without external services.
 
-The CI/CD infrastructure for the Minesweeper kata includes:
+## Technology Stack
 
-- CI/CD agent configurations for Kiro and OpenCode.
-- Docker-based Python 3.12 build and test environment.
-- GitHub Actions workflow with push and pull request triggers, path filtering, and minimal permissions.
-- Docker-based pre-commit testing hook.
+| Technology | Purpose |
+|---|---|
+| Python 3.12 | Application implementation |
+| Tkinter | Graphical user interface |
+| pytest | Automated testing |
+| Docker | Application and test environments |
+| GitHub Actions | CI/CD |
+| pre-commit | Code quality and verification |
+| arc42 | Architecture documentation |
+| PlantUML | Architecture diagrams |
+| Sphinx and MyST | Documentation website |
+| Kiro and OpenCode | AI-assisted development |
 
-### Verification Status
+## Architecture
 
-- Docker image built successfully.
-- Pytest ran inside the Docker container and collected no tests (exit code 5).
-- Docker pre-commit hook configured and verified.
-- The hook correctly blocks commits when pytest returns a non-zero exit code.
-- GitHub Actions verification pending.
+The application consists of three main components:
 
-Full test execution and pipeline verification are deferred until Module 5, when the kata implementation and tests become available.
+- **Board Management:** manages mines, adjacent mine counts,
+  coordinates and cell states.
+- **Game Logic:** processes player actions, cascade reveal,
+  flags, game outcomes and initialization.
+- **User Interface:** renders the game state and handles
+  player interaction through Tkinter.
 
-## Module 6: Build the Minesweeper application image
+The dependency direction is:
+
+    User Interface -> Game Logic -> Board Management
+
+The application runs locally in a single Python process.
+No server, database or cloud service is required.
+
+## Native Execution
+
+Requirements: Python 3.12 with Tkinter support and a graphical
+desktop environment.
+
+From the repository root:
+
+    python -m src
+
+The default board contains three rows, four columns and two mines.
+
+## How to Play
+
+- Left-click a hidden cell to reveal it.
+- Right-click a hidden cell to place a flag.
+- Right-click a flagged cell to remove the flag.
+- Reveal all safe cells to win.
+- Revealing a mine ends the game.
+- Select **New Game** to start a fresh session.
+
+## Testing
+
+Install the test dependencies:
+
+    python -m pip install -r requirements.txt
+
+Run the headless test suite:
+
+    python -m pytest tests/ -v
+
+Run all tests, including desktop tests, from a graphical session:
+
+    RUN_TKINTER_TESTS=1 python -m pytest tests/ -v
+
+Build and run the headless Docker test environment:
+
+    docker build -t kata-tests .
+    docker run --rm kata-tests
+
+### Integrated Regression Results
+
+| Environment | Passed | Skipped | Failed |
+|---|---:|---:|---:|
+| Native desktop | 92 | 0 | 0 |
+| Headless Docker | 56 | 36 | 0 |
+
+Desktop tests are intentionally skipped in the headless
+environment. All 92 tests passed in the native environment.
+
+Manual gameplay verification was also performed in native
+and containerized desktop sessions.
+
+## Documentation
+
+The documentation includes all 12 arc42 chapters, architecture
+diagrams, approved user stories, acceptance scenarios and
+verification evidence.
+
+Documentation website:
+
+[ Minesweeper Documentation ](https://marija072.github.io/agentic-sdlc-marija-poznic/)
+
+## Project Structure
+
+    .
+    |-- src/
+    |   |-- __main__.py
+    |   |-- board.py
+    |   |-- game.py
+    |   `-- ui.py
+    |-- tests/
+    |-- docs/
+    |   |-- architecture/
+    |   |-- user-stories/
+    |   |-- verification/
+    |   |-- conf.py
+    |   |-- index.rst
+    |   |-- Makefile
+    |   `-- requirements.txt
+    |-- scripts/
+    |-- .github/workflows/
+    |-- .kiro/agents/
+    |-- .opencode/agents/
+    |-- Dockerfile
+    |-- Dockerfile.app
+    |-- requirements.txt
+    |-- README.md
+    `-- LICENSE
+
+## Docker application deployment
 
 From the repository root:
 
@@ -117,3 +230,22 @@ could connect even with an incorrect cookie. The distinct application
 UID removed that bypass but initially got `EACCES` on the `0775` socket.
 Adding the socket's owning GID restored Unix socket access without
 restoring the UID-based authorization bypass.
+
+## Course Progress
+
+- [x] Module 1: Git — workflow agent
+- [x] Module 2: Software Architecture — arc42 design agent
+- [x] Module 3: Software Requirements — user story derivation agent
+- [x] Module 4: CI/CD — deployment pipeline agent
+- [x] Module 5: TDD/BDD — multi-agent test system
+- [ ] Module 6: Final Project — final documentation and delivery
+
+## Author
+
+**Marija Poznic — E2 47/2026**
+
+Agentic SDLC: Building a Software Factory
+
+## License
+
+This project is licensed under the MIT License.

@@ -6,13 +6,13 @@
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
-- architecture/02-constraints.md — TC-1, TC-4, SC-1, SC-3
-- architecture/04-solution-strategy.md — The Kata as the Core
-- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
-- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Testing
-- architecture/10-quality-requirements.md — QT-1, QT-2, QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Board, Cell, Coding Dojo Minesweeper Kata, Safe Cell
+- docs/architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
+- docs/architecture/02-constraints.md — TC-1, TC-4, SC-1, SC-3
+- docs/architecture/04-solution-strategy.md — The Kata as the Core
+- docs/architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- docs/architecture/08-cross-cutting-concepts.md — Separation of Concerns, Testing
+- docs/architecture/10-quality-requirements.md — QT-1, QT-2, QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Board, Cell, Coding Dojo Minesweeper Kata, Safe Cell
 
 ## Original Story
 
@@ -25,12 +25,12 @@ SO THAT the application has a correctly initialised board that Game Logic can us
 **Scenario ID:** BOARD-STORY-001-S1
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5
-- architecture/02-constraints.md — SC-1
-- architecture/04-solution-strategy.md — The Kata as the Core
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata
+- docs/architecture/01-introduction-and-goals.md — FG-5
+- docs/architecture/02-constraints.md — SC-1
+- docs/architecture/04-solution-strategy.md — The Kata as the Core
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata
 
 **GIVEN**
 * A 3×3 board is initialised with mines at (0,0), (0,2) and (2,1).
@@ -49,11 +49,11 @@ SO THAT the application has a correctly initialised board that Game Logic can us
 **Scenario ID:** BOARD-STORY-001-S2
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5
-- architecture/02-constraints.md — SC-1
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal, Safe Cell
+- docs/architecture/01-introduction-and-goals.md — FG-5
+- docs/architecture/02-constraints.md — SC-1
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal, Safe Cell
 
 **GIVEN**
 * A 5×5 board is initialised with all four mines at (3,3), (3,4), (4,3) and (4,4).
@@ -74,10 +74,10 @@ SO THAT the application has a correctly initialised board that Game Logic can us
 **Scenario ID:** BOARD-STORY-001-S3
 
 **Architecture References:**
-- architecture/02-constraints.md — SC-1
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
-- architecture/12-glossary.md — Adjacent Mine Count
+- docs/architecture/02-constraints.md — SC-1
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count
 
 **GIVEN**
 * A 3×3 board is initialised with a mine at (0,0) only.
@@ -97,9 +97,9 @@ SO THAT the application has a correctly initialised board that Game Logic can us
 **Scenario ID:** BOARD-STORY-001-S4
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
-- architecture/12-glossary.md — Board, Mine
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+- docs/architecture/12-glossary.md — Board, Mine
 
 **GIVEN**
 * A board creation request specifies R rows, C columns and M mines, where M > 0 and M < R × C.
@@ -119,7 +119,7 @@ SO THAT the application has a correctly initialised board that Game Logic can us
 
 **FE sub-stories are not applicable to BOARD-STORY-001.**
 
-Board Management has no dependency on the User Interface and no presentation responsibility (architecture/02-constraints.md — TC-4, SC-3; architecture/05-building-block-view.md — Board Management). The dependency direction is strictly UI → Game Logic → Board Management; Board Management has no knowledge of the UI layer (architecture/05-building-block-view.md — Relationships and Dependency Directions). The User Interface reads board state only through Game Logic, never directly from Board Management. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
+Board Management has no dependency on the User Interface and no presentation responsibility (docs/architecture/02-constraints.md — TC-4, SC-3; docs/architecture/05-building-block-view.md — Board Management). The dependency direction is strictly UI → Game Logic → Board Management; Board Management has no knowledge of the UI layer (docs/architecture/05-building-block-view.md — Relationships and Dependency Directions). The User Interface reads board state only through Game Logic, never directly from Board Management. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
 
 ---
 
@@ -130,11 +130,11 @@ Board Management has no dependency on the User Interface and no presentation res
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/04-solution-strategy.md — The Kata as the Core
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
-- architecture/08-cross-cutting-concepts.md — Separation of Concerns
-- architecture/12-glossary.md — Board, Cell, Mine
+- docs/architecture/04-solution-strategy.md — The Kata as the Core
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+- docs/architecture/08-cross-cutting-concepts.md — Separation of Concerns
+- docs/architecture/12-glossary.md — Board, Cell, Mine
 
 AS A developer
 I WANT Board Management to create a grid with the requested dimensions and place exactly the requested number of mines at distinct random positions
@@ -145,8 +145,8 @@ SO THAT every new game starts with a valid and correctly sized minefield.
 **Scenario ID:** BOARD-BE-001.1-S1
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 1: Starting a New Game
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 1: Starting a New Game
 
 **GIVEN**
 * A board creation request specifies R rows, C columns and M mines, where M > 0 and M < R × C.
@@ -165,8 +165,8 @@ SO THAT every new game starts with a valid and correctly sized minefield.
 **Scenario ID:** BOARD-BE-001.1-S2
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/12-glossary.md — Mine, Board
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/12-glossary.md — Mine, Board
 
 **GIVEN**
 * A board creation request specifies a valid grid size and mine count M.
@@ -187,13 +187,13 @@ SO THAT every new game starts with a valid and correctly sized minefield.
 **Dependencies:** BOARD-BE-001.1
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
-- architecture/02-constraints.md — SC-1
-- architecture/04-solution-strategy.md — The Kata as the Core
-- architecture/05-building-block-view.md — Board Management
-- architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-2, QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata, Safe Cell
+- docs/architecture/01-introduction-and-goals.md — FG-5, Quality Goal 2 (Testability)
+- docs/architecture/02-constraints.md — SC-1
+- docs/architecture/04-solution-strategy.md — The Kata as the Core
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/10-quality-requirements.md — QT-2, QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Coding Dojo Minesweeper Kata, Safe Cell
 
 AS A developer
 I WANT Board Management to calculate the number of mine-containing neighbours for every safe cell after mine placement
@@ -204,11 +204,11 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 **Scenario ID:** BOARD-BE-001.2-S1
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5
-- architecture/02-constraints.md — SC-1
-- architecture/04-solution-strategy.md — The Kata as the Core
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QT-2, QR-3
+- docs/architecture/01-introduction-and-goals.md — FG-5
+- docs/architecture/02-constraints.md — SC-1
+- docs/architecture/04-solution-strategy.md — The Kata as the Core
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QT-2, QR-3
 
 **GIVEN**
 * A 3×3 board has mines at (0,0), (0,2) and (2,1).
@@ -225,10 +225,10 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 **Scenario ID:** BOARD-BE-001.2-S2
 
 **Architecture References:**
-- architecture/01-introduction-and-goals.md — FG-5
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal
+- docs/architecture/01-introduction-and-goals.md — FG-5
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Cascade Reveal
 
 **GIVEN**
 * A 5×5 board has mines at (3,3), (3,4), (4,3) and (4,4).
@@ -245,8 +245,8 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 **Scenario ID:** BOARD-BE-001.2-S3
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
 
 **GIVEN**
 * A 3×3 board has a mine at (0,0) only.
@@ -267,9 +267,9 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 **Scenario ID:** BOARD-BE-001.2-S4
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/10-quality-requirements.md — QR-3
-- architecture/12-glossary.md — Adjacent Mine Count, Mine, Safe Cell
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/10-quality-requirements.md — QR-3
+- docs/architecture/12-glossary.md — Adjacent Mine Count, Mine, Safe Cell
 
 **GIVEN**
 * A 3×3 board has a mine at (0,0) only.
@@ -294,12 +294,12 @@ SO THAT Game Logic has correct counts to drive reveal and cascade reveal behavio
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-1, TC-4, SC-3
-- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
-- architecture/07-deployment-view.md — Deployment Environment
-- architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-1, QT-2
-- architecture/11-risks-and-technical-debts.md — R-1: Component Boundary Erosion, R-2: Tkinter Desktop Environment Dependency
+- docs/architecture/02-constraints.md — TC-1, TC-4, SC-3
+- docs/architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- docs/architecture/07-deployment-view.md — Deployment Environment
+- docs/architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/10-quality-requirements.md — QT-1, QT-2
+- docs/architecture/11-risks-and-technical-debts.md — R-1: Component Boundary Erosion, R-2: Tkinter Desktop Environment Dependency
 
 AS A developer
 I WANT a Docker image that installs project dependencies and runs the full automated test suite headlessly
@@ -312,8 +312,8 @@ SO THAT every story's tests can be verified reproducibly on any machine and in C
 **Scenario ID:** BOARD-INFRA-001.1-S1
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-1
-- architecture/07-deployment-view.md — Deployment Environment
+- docs/architecture/02-constraints.md — TC-1
+- docs/architecture/07-deployment-view.md — Deployment Environment
 
 **GIVEN**
 * Docker is installed on the developer's machine.
@@ -332,10 +332,10 @@ SO THAT every story's tests can be verified reproducibly on any machine and in C
 **Scenario ID:** BOARD-INFRA-001.1-S2
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-4
-- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
-- architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-1, QT-2
+- docs/architecture/02-constraints.md — TC-4
+- docs/architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- docs/architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/10-quality-requirements.md — QT-1, QT-2
 
 **GIVEN**
 * The `kata-tests` Docker image has been built successfully (BOARD-INFRA-001.1-S1).
@@ -356,8 +356,8 @@ SO THAT every story's tests can be verified reproducibly on any machine and in C
 **Scenario ID:** BOARD-INFRA-001.1-S3
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-1
-- architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/02-constraints.md — TC-1
+- docs/architecture/08-cross-cutting-concepts.md — Testing
 
 **GIVEN**
 * The `.github/workflows/ci.yml` workflow is present with the triggers and path filters defined in that file.
@@ -379,11 +379,11 @@ SO THAT every story's tests can be verified reproducibly on any machine and in C
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-3, TC-6, SC-4
-- architecture/05-building-block-view.md — Board Management
-- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
-- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
-- architecture/12-glossary.md — Board, Cell
+- docs/architecture/02-constraints.md — TC-3, TC-6, SC-4
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- docs/architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+- docs/architecture/12-glossary.md — Board, Cell
 
 AS A developer
 I WANT the board grid, mine positions and adjacent counts to exist only within the running Python process
@@ -394,9 +394,9 @@ SO THAT Board Management operates without any file system, database or external 
 **Scenario ID:** BOARD-INFRA-001.2-S1
 
 **Architecture References:**
-- architecture/02-constraints.md — SC-4
-- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
-- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+- docs/architecture/02-constraints.md — SC-4
+- docs/architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- docs/architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
 
 **GIVEN**
 * The application is running.
@@ -415,9 +415,9 @@ SO THAT Board Management operates without any file system, database or external 
 **Scenario ID:** BOARD-INFRA-001.2-S2
 
 **Architecture References:**
-- architecture/02-constraints.md — SC-4
-- architecture/07-deployment-view.md — Why No External Infrastructure Is Required
-- architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
+- docs/architecture/02-constraints.md — SC-4
+- docs/architecture/07-deployment-view.md — Why No External Infrastructure Is Required
+- docs/architecture/09-architecture-decisions.md — ADR-001: Python and Tkinter for Minesweeper
 
 **GIVEN**
 * A board has been created and populated in a running application session.
@@ -430,7 +430,7 @@ SO THAT Board Management operates without any file system, database or external 
 * Board Management initialises a new board from scratch.
 * No board data file or database entry exists from the previous session.
 
-**Data store note:** Persistent storage is architecturally excluded (architecture/02-constraints.md — SC-4; architecture/09-architecture-decisions.md — ADR-001). This sub-story documents the data store infrastructure category for BOARD-STORY-001. It is distinct from GAME-INFRA-001.2, which covers game session state managed by Game Logic.
+**Data store note:** Persistent storage is architecturally excluded (docs/architecture/02-constraints.md — SC-4; docs/architecture/09-architecture-decisions.md — ADR-001). This sub-story documents the data store infrastructure category for BOARD-STORY-001. It is distinct from GAME-INFRA-001.2, which covers game session state managed by Game Logic.
 
 ---
 
@@ -441,7 +441,7 @@ SO THAT Board Management operates without any file system, database or external 
 **Dependencies:** None
 
 **Architecture References:**
-- architecture/08-cross-cutting-concepts.md — Logging, Error Handling
+- docs/architecture/08-cross-cutting-concepts.md — Logging, Error Handling
 
 AS A developer
 I WANT local diagnostic output from Board Management during development
@@ -452,7 +452,7 @@ SO THAT initialisation problems surface without an external monitoring service.
 **Scenario ID:** BOARD-INFRA-001.3-S1
 
 **Architecture References:**
-- architecture/08-cross-cutting-concepts.md — Logging
+- docs/architecture/08-cross-cutting-concepts.md — Logging
 
 **GIVEN**
 * Local development diagnostics are enabled.
@@ -464,14 +464,14 @@ SO THAT initialisation problems surface without an external monitoring service.
 * A diagnostic message indicating successful board creation is available in the local console.
 * No external monitoring service or log file is required.
 
-**Project-specific decision:** Emitting a diagnostic message on successful board creation is an approved development practice, not an explicit architectural requirement. The specific message content and format are implementation decisions. Python's built-in `logging` module or print statements are consistent with the approach documented in architecture/08-cross-cutting-concepts.md — Logging and established in GAME-STORY-001.
+**Project-specific decision:** Emitting a diagnostic message on successful board creation is an approved development practice, not an explicit architectural requirement. The specific message content and format are implementation decisions. Python's built-in `logging` module or print statements are consistent with the approach documented in docs/architecture/08-cross-cutting-concepts.md — Logging and established in GAME-STORY-001.
 
 ### SCENARIO 2: An unhandled internal error surfaces as an exception
 
 **Scenario ID:** BOARD-INFRA-001.3-S2
 
 **Architecture References:**
-- architecture/08-cross-cutting-concepts.md — Error Handling
+- docs/architecture/08-cross-cutting-concepts.md — Error Handling
 
 **GIVEN**
 * An internal programming error is introduced in Board Management during development for verification purposes.
@@ -484,7 +484,7 @@ SO THAT initialisation problems surface without an external monitoring service.
 * The exception is not silently suppressed.
 * No external error-reporting service is required.
 
-**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All interactions are synchronous method calls from Game Logic (architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling infrastructure category does not apply to this story. Application-level event handling is covered by GAME-INFRA-001.3.
+**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All interactions are synchronous method calls from Game Logic (docs/architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling infrastructure category does not apply to this story. Application-level event handling is covered by GAME-INFRA-001.3.
 
 ---
 
@@ -496,9 +496,9 @@ SO THAT initialisation problems surface without an external monitoring service.
 **Scenario status (S1–S4):** Approved requirements; all four scenarios are not implemented and not verified.
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
-- architecture/07-deployment-view.md — Runtime Structure, Starting the Application
-- architecture/09-architecture-decisions.md — ADR-001, ADR-002
+- docs/architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
+- docs/architecture/07-deployment-view.md — Runtime Structure, Starting the Application
+- docs/architecture/09-architecture-decisions.md — ADR-001, ADR-002
 
 **Course requirement:** [Module 6](https://github.com/LabSoft-AI/Agentic-SDLC-Software-Factory-2026-11-16/blob/main/modules/module-6-project/README.md) requires the playable kata to work via `docker build` and `docker run`.
 
@@ -513,9 +513,9 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 **Scenario ID:** BOARD-INFRA-001.4-S1
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-7
-- architecture/07-deployment-view.md — Starting the Application
-- architecture/09-architecture-decisions.md — ADR-002
+- docs/architecture/02-constraints.md — TC-7
+- docs/architecture/07-deployment-view.md — Starting the Application
+- docs/architecture/09-architecture-decisions.md — ADR-002
 
 **GIVEN**
 * Docker is available and the project documents its application build and run commands.
@@ -532,9 +532,9 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 **Scenario ID:** BOARD-INFRA-001.4-S2
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
-- architecture/07-deployment-view.md — Runtime Structure
-- architecture/09-architecture-decisions.md — ADR-002
+- docs/architecture/02-constraints.md — TC-2, TC-3, TC-6, TC-7, SC-4
+- docs/architecture/07-deployment-view.md — Runtime Structure
+- docs/architecture/09-architecture-decisions.md — ADR-002
 
 **GIVEN**
 * The application image is available on an Ubuntu desktop with XWayland.
@@ -554,8 +554,8 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 **Scenario ID:** BOARD-INFRA-001.4-S3
 
 **Architecture References:**
-- architecture/07-deployment-view.md — Starting the Application
-- architecture/09-architecture-decisions.md — ADR-002, Consequences and Limitations
+- docs/architecture/07-deployment-view.md — Starting the Application
+- docs/architecture/09-architecture-decisions.md — ADR-002, Consequences and Limitations
 
 **GIVEN**
 * The playable window is open from the application container.
@@ -571,8 +571,8 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 **Scenario ID:** BOARD-INFRA-001.4-S4
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-7
-- architecture/09-architecture-decisions.md — ADR-002, Decision and Consequences and Limitations
+- docs/architecture/02-constraints.md — TC-7
+- docs/architecture/09-architecture-decisions.md — ADR-002, Decision and Consequences and Limitations
 
 **GIVEN**
 * The local display socket is unavailable or valid display authorization is missing; check each separately.
@@ -589,7 +589,7 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 ## Verification Approach
 
 - **Original story scenarios:** verified by confirming that BE unit test results cover the stated grid fixtures, combined with end-to-end manual confirmation that the application initialises and displays a correct board.
-- **BE scenarios:** automated pytest unit tests using fixed mine layouts. No GUI required. Tests supply specific grid fixtures and assert exact adjacent counts, mine positions, cell dimensions and cell states (architecture/10-quality-requirements.md — QT-1, QT-2, QR-3).
+- **BE scenarios:** automated pytest unit tests using fixed mine layouts. No GUI required. Tests supply specific grid fixtures and assert exact adjacent counts, mine positions, cell dimensions and cell states (docs/architecture/10-quality-requirements.md — QT-1, QT-2, QR-3).
 - **INFRA-001.1:** automated — build the Docker image with `docker build -t kata-tests .` and run `docker run --rm kata-tests`; confirm exit code 0 with no Tkinter errors. The GitHub Actions CI pipeline verifies the same two steps on every qualifying push or pull request.
 - **INFRA-001.2-S1:** automated assertion that no board data is written to disk during a session. Architectural inspection confirms the absence of persistence calls.
 - **INFRA-001.2-S2:** manual verification that relaunching the application starts with a fresh board and no residual data file from the previous session.
@@ -605,11 +605,11 @@ SO THAT I can play the Tkinter game on my desktop without runtime networking or 
 ## Project-specific Decisions
 
 - Mine placement uses Python's standard library random module or equivalent. The specific randomisation method is an implementation decision, not an architecture requirement.
-- The representation of a mine cell's adjacent count field (None, sentinel value, or inaccessible) is an implementation decision to be confirmed during development. The architectural requirement is unambiguous distinguishability from a zero-count safe cell (architecture/12-glossary.md — Adjacent Mine Count, Safe Cell).
+- The representation of a mine cell's adjacent count field (None, sentinel value, or inaccessible) is an implementation decision to be confirmed during development. The architectural requirement is unambiguous distinguishability from a zero-count safe cell (docs/architecture/12-glossary.md — Adjacent Mine Count, Safe Cell).
 - Emitting a diagnostic message on successful board creation is an approved project-specific development practice. The message content and format are implementation decisions.
 - Shared Docker application deployment is defined in BOARD-INFRA-001.4. Native runtime and in-memory game state remain covered by GAME-INFRA-001.1 and GAME-INFRA-001.2.
 - The event handling infrastructure category does not apply. Board Management has no event-driven responsibilities.
-- Grid parameter validation (mine count zero, mine count equals or exceeds total cell count) is assigned to Game Logic by the architecture (architecture/11-risks-and-technical-debts.md — R-4: No Input Sanitisation for Grid Parameters). That requirement will be covered by the appropriate GAME story.
+- Grid parameter validation (mine count zero, mine count equals or exceeds total cell count) is assigned to Game Logic by the architecture (docs/architecture/11-risks-and-technical-debts.md — R-4: No Input Sanitisation for Grid Parameters). That requirement will be covered by the appropriate GAME story.
 
 ---
 
@@ -635,12 +635,12 @@ Scenario breakdown: 4 original + 2 (BOARD-BE-001.1) + 4 (BOARD-BE-001.2) + 3 (BO
 **Dependencies:** BOARD-STORY-001
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
-- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
-- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation
-- architecture/12-glossary.md — Cell, Flag, Reveal
-- architecture/diagrams/seq-flag-cell.puml
-- architecture/diagrams/seq-reveal-safe.puml
+- docs/architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- docs/architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation
+- docs/architecture/12-glossary.md — Cell, Flag, Reveal
+- docs/architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/diagrams/seq-reveal-safe.puml
 
 ## Original Story
 
@@ -653,8 +653,8 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 **Scenario ID:** BOARD-STORY-002-S1
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/12-glossary.md — Cell
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/12-glossary.md — Cell
 
 **GIVEN**
 * A 3×3 board has been created with a valid mine count.
@@ -671,10 +671,10 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 **Scenario ID:** BOARD-STORY-002-S2
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
-- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
-- architecture/12-glossary.md — Cell, Reveal
-- architecture/diagrams/seq-reveal-safe.puml
+- docs/architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- docs/architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
+- docs/architecture/12-glossary.md — Cell, Reveal
+- docs/architecture/diagrams/seq-reveal-safe.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -692,10 +692,10 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 **Scenario ID:** BOARD-STORY-002-S3
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
-- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
-- architecture/12-glossary.md — Cell, Flag
-- architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- docs/architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/12-glossary.md — Cell, Flag
+- docs/architecture/diagrams/seq-flag-cell.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -713,10 +713,10 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 **Scenario ID:** BOARD-STORY-002-S4
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
-- architecture/12-glossary.md — Cell, Flag
-- architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/12-glossary.md — Cell, Flag
+- docs/architecture/diagrams/seq-flag-cell.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -734,8 +734,8 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 **Scenario ID:** BOARD-STORY-002-S5
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/12-glossary.md — Cell
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/12-glossary.md — Cell
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -755,7 +755,7 @@ SO THAT Game Logic can read cell state and update it in response to player actio
 
 **FE sub-stories are not applicable to BOARD-STORY-002.**
 
-Board Management has no dependency on the User Interface and no presentation responsibility (architecture/02-constraints.md — TC-4, SC-3; architecture/05-building-block-view.md — Board Management). Cell state is read by the UI only through Game Logic. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
+Board Management has no dependency on the User Interface and no presentation responsibility (docs/architecture/02-constraints.md — TC-4, SC-3; docs/architecture/05-building-block-view.md — Board Management). Cell state is read by the UI only through Game Logic. Visual representation of cell states is covered by UI-STORY-001 and UI-STORY-002.
 
 ---
 
@@ -766,27 +766,27 @@ Board Management has no dependency on the User Interface and no presentation res
 **Dependencies:** BOARD-STORY-001
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
-- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
-- architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation, Testing
-- architecture/12-glossary.md — Cell, Flag, Reveal
-- architecture/diagrams/seq-reveal-safe.puml
-- architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/05-building-block-view.md — Board Management, Relationships and Dependency Directions
+- docs/architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell, Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/08-cross-cutting-concepts.md — Separation of Concerns, Input Validation, Testing
+- docs/architecture/12-glossary.md — Cell, Flag, Reveal
+- docs/architecture/diagrams/seq-reveal-safe.puml
+- docs/architecture/diagrams/seq-flag-cell.puml
 
 AS A developer
 I WANT Board Management to expose operations that mark a cell as revealed, mark a cell as flagged, and clear a flag on a cell
 SO THAT Game Logic can update individual cell states as it processes player actions.
 
-**Architecture note:** Board Management stores and returns cell state as instructed by Game Logic. It does not decide whether a player action is permitted — that responsibility belongs to Game Logic and the User Interface (architecture/08-cross-cutting-concepts.md — Input Validation, Separation of Concerns). These scenarios verify the storage operations in isolation, not the game rules that govern when they are called.
+**Architecture note:** Board Management stores and returns cell state as instructed by Game Logic. It does not decide whether a player action is permitted — that responsibility belongs to Game Logic and the User Interface (docs/architecture/08-cross-cutting-concepts.md — Input Validation, Separation of Concerns). These scenarios verify the storage operations in isolation, not the game rules that govern when they are called.
 
 ### SCENARIO 1: Marking a hidden cell as revealed
 
 **Scenario ID:** BOARD-BE-002.1-S1
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
-- architecture/diagrams/seq-reveal-safe.puml
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 2: Revealing a Safe Cell
+- docs/architecture/diagrams/seq-reveal-safe.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -805,9 +805,9 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 **Scenario ID:** BOARD-BE-002.1-S2
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
-- architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/diagrams/seq-flag-cell.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -826,9 +826,9 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 **Scenario ID:** BOARD-BE-002.1-S3
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
-- architecture/diagrams/seq-flag-cell.puml
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/06-runtime-view.md — Scenario 4: Flagging or Unflagging a Cell
+- docs/architecture/diagrams/seq-flag-cell.puml
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -847,8 +847,8 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 **Scenario ID:** BOARD-BE-002.1-S4
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/12-glossary.md — Cell
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/12-glossary.md — Cell
 
 **GIVEN**
 * A 3×3 board has been created with a valid mine count.
@@ -867,8 +867,8 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 **Scenario ID:** BOARD-BE-002.1-S5
 
 **Architecture References:**
-- architecture/05-building-block-view.md — Board Management
-- architecture/12-glossary.md — Cell
+- docs/architecture/05-building-block-view.md — Board Management
+- docs/architecture/12-glossary.md — Cell
 
 **GIVEN**
 * A 3×3 board has been created.
@@ -892,10 +892,10 @@ SO THAT Game Logic can update individual cell states as it processes player acti
 **Dependencies:** BOARD-INFRA-001.1
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-4
-- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
-- architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-1
+- docs/architecture/02-constraints.md — TC-4
+- docs/architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- docs/architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/10-quality-requirements.md — QT-1
 
 AS A developer
 I WANT the Board Management cell state tests to run headlessly inside Docker alongside the rest of the test suite
@@ -906,10 +906,10 @@ SO THAT cell state operations are verified in the same reproducible environment 
 **Scenario ID:** BOARD-INFRA-002.1-S1
 
 **Architecture References:**
-- architecture/02-constraints.md — TC-4
-- architecture/05-building-block-view.md — Board Management, Testability and Maintainability
-- architecture/08-cross-cutting-concepts.md — Testing
-- architecture/10-quality-requirements.md — QT-1
+- docs/architecture/02-constraints.md — TC-4
+- docs/architecture/05-building-block-view.md — Board Management, Testability and Maintainability
+- docs/architecture/08-cross-cutting-concepts.md — Testing
+- docs/architecture/10-quality-requirements.md — QT-1
 
 **GIVEN**
 * The `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1.
@@ -926,14 +926,14 @@ SO THAT cell state operations are verified in the same reproducible environment 
 
 **Deployment note:** The Docker build-and-test environment is defined in BOARD-INFRA-001.1. This sub-story does not re-specify it. It confirms that the cell state scenarios in BOARD-STORY-002 are exercisable headlessly, consistent with TC-4 and QT-1. In-memory board state and development diagnostics infrastructure are shared with GAME-INFRA-001.2 and BOARD-INFRA-001.3 respectively; this sub-story does not re-specify those either.
 
-**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All cell state operations are synchronous method calls from Game Logic (architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling and monitoring infrastructure categories do not introduce new requirements for this story beyond what is already established in BOARD-INFRA-001.3.
+**Event handling note:** Board Management has no event-driven or asynchronous responsibilities. All cell state operations are synchronous method calls from Game Logic (docs/architecture/06-runtime-view.md — Notes on the Runtime Model). The event handling and monitoring infrastructure categories do not introduce new requirements for this story beyond what is already established in BOARD-INFRA-001.3.
 
 ---
 
 ## Verification Approach
 
 - **Original story scenarios:** verified through component-level pytest tests that exercise the Board Management interface directly, without a GUI. Acceptance of the original story is established when the corresponding BE unit tests pass, confirming that Board Management stores and returns cell state correctly.
-- **BE scenarios:** automated pytest unit tests without a GUI. Tests create a board, apply state-change operations and assert exact cell states using the Board Management interface (architecture/10-quality-requirements.md — QT-1).
+- **BE scenarios:** automated pytest unit tests without a GUI. Tests create a board, apply state-change operations and assert exact cell states using the Board Management interface (docs/architecture/10-quality-requirements.md — QT-1).
 - **INFRA-002.1:** automated — run `docker run --rm kata-tests` after building per BOARD-INFRA-001.1 and confirm exit code 0 with no Tkinter errors.
 
 ---
@@ -968,9 +968,9 @@ Scenario breakdown: 5 original + 5 (BOARD-BE-002.1) + 1 (BOARD-INFRA-002.1) = 11
 **Verification prerequisite:** `BOARD-STORY-002` supplies the existing cell-state operations used in mutation checks.
 
 **Architecture References:**
-- `architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions
-- `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling
-- `architecture/12-glossary.md` — Board; Cell
+- `docs/architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions
+- `docs/architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling
+- `docs/architecture/12-glossary.md` — Board; Cell
 
 ## Original Story
 
@@ -981,7 +981,7 @@ SO THAT a caller mistake is detected instead of silently reading or changing the
 ### SCENARIO 1: Valid coordinates address the intended cell
 
 **Scenario ID:** `BOARD-STORY-003-S1`\
-**Architecture References:** `architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation.
+**Architecture References:** `docs/architecture/05-building-block-view.md` — Relationships and Dependency Directions; `docs/architecture/08-cross-cutting-concepts.md` — Input Validation.
 
 **GIVEN** an initialized board with known cell data and a valid interior, edge, or corner coordinate\
 **WHEN** an internal caller reads the cell or requests an applicable cell-state update\
@@ -990,7 +990,7 @@ SO THAT a caller mistake is detected instead of silently reading or changing the
 ### SCENARIO 2: Invalid internal access fails without changing the board
 
 **Scenario ID:** `BOARD-STORY-003-S2`\
-**Architecture References:** `architecture/05-building-block-view.md` — Board Management; `architecture/08-cross-cutting-concepts.md` — Error Handling.
+**Architecture References:** `docs/architecture/05-building-block-view.md` — Board Management; `docs/architecture/08-cross-cutting-concepts.md` — Error Handling.
 
 **GIVEN** an initialized board with known state and an out-of-bounds row, column, or both\
 **WHEN** an internal caller attempts a cell read or update at that coordinate\
@@ -998,7 +998,7 @@ SO THAT a caller mistake is detected instead of silently reading or changing the
 
 ## FE — Not applicable
 
-The UI continues to translate and filter player events and never calls Board Management directly. Game Logic checks that actions are applicable and ensures coordinates are valid before calling Board Management. Board Management checks its own grid bounds; it does not interpret player input or decide whether moves are legal. Exceptions here indicate internal programming errors, not ordinary ignored player actions. No UI feedback or new API is required (`architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling).
+The UI continues to translate and filter player events and never calls Board Management directly. Game Logic checks that actions are applicable and ensures coordinates are valid before calling Board Management. Board Management checks its own grid bounds; it does not interpret player input or decide whether moves are legal. Exceptions here indicate internal programming errors, not ordinary ignored player actions. No UI feedback or new API is required (`docs/architecture/05-building-block-view.md` — Relationships and Dependency Directions; `docs/architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling).
 
 ## BOARD-BE-003.1 — Enforce bounds on existing cell access
 
@@ -1006,7 +1006,7 @@ The UI continues to translate and filter player events and never calls Board Man
 **Parent Story:** `BOARD-STORY-003`\
 **Dependencies:** `BOARD-STORY-001`\
 **Verification prerequisite:** `BOARD-BE-002.1` supplies the cell-state operations exercised in the mutation cases.\
-**Architecture References:** `architecture/05-building-block-view.md` — Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling; `architecture/diagrams/seq-reveal-safe.puml`; `architecture/diagrams/seq-flag-cell.puml`.
+**Architecture References:** `docs/architecture/05-building-block-view.md` — Relationships and Dependency Directions; `docs/architecture/08-cross-cutting-concepts.md` — Input Validation; Error Handling; `docs/architecture/diagrams/seq-reveal-safe.puml`; `docs/architecture/diagrams/seq-flag-cell.puml`.
 
 AS A developer\
 I WANT existing cell reads and updates to respect the current board’s row and column limits\
@@ -1015,7 +1015,7 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 ### SCENARIO 1: First and last rows and columns are valid
 
 **Scenario ID:** `BOARD-BE-003.1-S1`\
-**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Input Validation; `architecture/12-glossary.md` — Board; Cell.
+**Architecture References:** `docs/architecture/08-cross-cutting-concepts.md` — Input Validation; `docs/architecture/12-glossary.md` — Board; Cell.
 
 **GIVEN** an initialized 3-row × 5-column board with known cell data\
 **WHEN** existing cell reads and applicable updates are exercised independently at `(0,0)`, `(0,4)`, `(2,0)`, `(2,4)`, `(0,2)`, `(2,2)`, `(1,0)`, `(1,4)`, and `(1,3)`\
@@ -1024,7 +1024,7 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 ### SCENARIO 2: Invalid reads raise rather than returning a different cell
 
 **Scenario ID:** `BOARD-BE-003.1-S2`\
-**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Error Handling.
+**Architecture References:** `docs/architecture/08-cross-cutting-concepts.md` — Error Handling.
 
 **GIVEN** an initialized 3-row × 5-column board\
 **WHEN** a cell read is attempted separately for each `(row, column)` case: negative row `(-1,2)`, negative column `(1,-1)`, row at the limit `(3,2)`, column at the limit `(1,5)`, row beyond the limit `(4,2)`, column beyond the limit `(1,6)`, and both axes invalid `(-1,5)`\
@@ -1033,7 +1033,7 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 ### SCENARIO 3: Invalid updates leave the entire board unchanged
 
 **Scenario ID:** `BOARD-BE-003.1-S3`\
-**Architecture References:** `architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions; `architecture/08-cross-cutting-concepts.md` — Error Handling.
+**Architecture References:** `docs/architecture/05-building-block-view.md` — Board Management; Relationships and Dependency Directions; `docs/architecture/08-cross-cutting-concepts.md` — Error Handling.
 
 **GIVEN** an initialized 3-row × 5-column board with known dimensions, mine positions, safe-cell counts, and a mix of hidden, revealed, and flagged cells\
 **WHEN** each existing update (mark revealed, mark flagged, clear flag) is attempted independently for every invalid coordinate in `BOARD-BE-003.1-S2`\
@@ -1044,7 +1044,7 @@ SO THAT an invalid coordinate cannot be treated as another cell.
 **Story ID:** BOARD-INFRA-003.1\
 **Parent Story:** `BOARD-STORY-003`\
 **Dependencies:** `BOARD-BE-003.1`; reuses `BOARD-INFRA-001.1`, `BOARD-INFRA-001.2`, and `BOARD-INFRA-001.3`.\
-**Architecture References:** `architecture/02-constraints.md` — TC-4, SC-4; `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `architecture/08-cross-cutting-concepts.md` — Testing; Error Handling; Logging; `architecture/10-quality-requirements.md` — QT-1.
+**Architecture References:** `docs/architecture/02-constraints.md` — TC-4, SC-4; `docs/architecture/06-runtime-view.md` — Notes on the Runtime Model; `docs/architecture/07-deployment-view.md` — Runtime Structure; Why No External Infrastructure Is Required; `docs/architecture/08-cross-cutting-concepts.md` — Testing; Error Handling; Logging; `docs/architecture/10-quality-requirements.md` — QT-1.
 
 AS A developer\
 I WANT bounds-failure tests to run headlessly inside Docker alongside the rest of the test suite\
@@ -1053,7 +1053,7 @@ SO THAT internal coordinate errors can be reproduced in the same reproducible en
 ### SCENARIO 1: Bounds tests run headlessly inside the Docker container
 
 **Scenario ID:** `BOARD-INFRA-003.1-S1`\
-**Architecture References:** `architecture/08-cross-cutting-concepts.md` — Testing; `architecture/10-quality-requirements.md` — QT-1.
+**Architecture References:** `docs/architecture/08-cross-cutting-concepts.md` — Testing; `docs/architecture/10-quality-requirements.md` — QT-1.
 
 **GIVEN** the `kata-tests` Docker image has been built per BOARD-INFRA-001.1-S1 and no display environment is available inside the container\
 **WHEN** the developer runs `docker run --rm kata-tests`\
@@ -1064,7 +1064,7 @@ SO THAT internal coordinate errors can be reproduced in the same reproducible en
 ### SCENARIO 2: An uncaught bounds failure is visible locally
 
 **Scenario ID:** `BOARD-INFRA-003.1-S2`\
-**Architecture References:** `architecture/06-runtime-view.md` — Notes on the Runtime Model; `architecture/08-cross-cutting-concepts.md` — Error Handling; Logging.
+**Architecture References:** `docs/architecture/06-runtime-view.md` — Notes on the Runtime Model; `docs/architecture/08-cross-cutting-concepts.md` — Error Handling; Logging.
 
 **GIVEN** a local development run with an initialized in-memory board and no handler intercepting the exception\
 **WHEN** an internal caller accesses an out-of-bounds coordinate through an existing synchronous Board operation\
@@ -1074,5 +1074,5 @@ SO THAT internal coordinate errors can be reproduced in the same reproducible en
 
 - Use headless pytest with fixed rectangular fixtures for the Original and BE scenarios. Compare observable board state after each rejected mutation. Inspect the call paths to confirm that Game Logic supplies valid coordinates and that the UI never calls Board Management directly.
 - The INFRA scenarios reuse the local runtime, in-memory storage, and exception diagnostics. Calls are synchronous; no new event handling, persistence, or monitoring infrastructure is needed.
-- **Direct coverage:** `architecture/08-cross-cutting-concepts.md` — Input Validation and Error Handling for grid bounds; `architecture/10-quality-requirements.md` — QT-1 for this bundle’s tests. **Indirect coverage:** bounds protection supports reveal and flagging (`architecture/01-introduction-and-goals.md` — FG-2 and FG-4) and session reliability (`architecture/10-quality-requirements.md` — QR-1). Direct QR-1 verification requires playing from startup to a win or loss and observing no crashes, freezes, or incorrect displayed cell states throughout. It is not established by these tests.
-- **Scope clarification:** `architecture/11-risks-and-technical-debts.md` — R-4 concerns grid dimensions and mine count at setup, not cell coordinates. It remains a Game Logic responsibility and is not verified here.
+- **Direct coverage:** `docs/architecture/08-cross-cutting-concepts.md` — Input Validation and Error Handling for grid bounds; `docs/architecture/10-quality-requirements.md` — QT-1 for this bundle’s tests. **Indirect coverage:** bounds protection supports reveal and flagging (`docs/architecture/01-introduction-and-goals.md` — FG-2 and FG-4) and session reliability (`docs/architecture/10-quality-requirements.md` — QR-1). Direct QR-1 verification requires playing from startup to a win or loss and observing no crashes, freezes, or incorrect displayed cell states throughout. It is not established by these tests.
+- **Scope clarification:** `docs/architecture/11-risks-and-technical-debts.md` — R-4 concerns grid dimensions and mine count at setup, not cell coordinates. It remains a Game Logic responsibility and is not verified here.
