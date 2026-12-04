@@ -569,3 +569,38 @@ def test_ui_be_001_1_s1_consecutive_actions_preserve_reveal_and_flag_state(monke
     flagged = {coord for coord in positions if second.is_flag_visible(*coord)}
     assert revealed == {(0, 0)}
     assert flagged == {(2, 4)}
+
+
+def test_ui_be_002_1_s1_loss_exposes_flagged_mine_but_not_flagged_safe_cell(
+    monkeypatch,
+):
+    # GIVEN
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[2]]
+    )
+    rows, columns = 4, 5
+    state = new_game(rows, columns, 2)
+    earlier_counts = {(1, 0): 1, (1, 1): 2}
+    for position in earlier_counts:
+        state = game.reveal_cell(state, *position)
+    state = game.toggle_flag(state, 0, 2)
+    state = game.toggle_flag(state, 1, 2)
+
+    # WHEN
+    lost = game.reveal_cell(state, 0, 0)
+
+    # THEN
+    assert lost.status == "LOST"
+    visible_mines = {
+        (row, column)
+        for row in range(rows)
+        for column in range(columns)
+        if lost.is_mine_visible(row, column)
+    }
+    assert visible_mines == {(0, 0), (0, 2)}
+    assert lost.is_flag_visible(1, 2)
+    assert not lost.is_cell_revealed(1, 2)
+    for position, count in earlier_counts.items():
+        assert lost.is_cell_revealed(*position)
+        assert lost.visible_adjacent_mine_count(*position) == count
+        assert not lost.is_flag_visible(*position)
