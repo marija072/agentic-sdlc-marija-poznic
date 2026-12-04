@@ -47,34 +47,47 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
         root.destroy()
 
 
-def test_ui_fe_001_1_s1_renders_each_rectangular_board_coordinate(monkeypatch):
+@pytest.fixture
+def rectangular_game_parameters(monkeypatch):
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[1], cells[14]]
+    )
+    return 3, 5, 2
+
+
+def _display_state(state):
+    return Mock(
+        wraps=state,
+        spec_set=[
+            "dimensions",
+            "status",
+            "visible_adjacent_mine_count",
+            "is_mine_visible",
+            "is_flag_visible",
+            "is_cell_revealed",
+        ],
+        dimensions=state.dimensions,
+        status=state.status,
+    )
+
+
+def test_ui_fe_001_1_s1_renders_each_rectangular_board_coordinate(
+    rectangular_game_parameters,
+):
     # GIVEN
     import tkinter as tk
 
     from src.ui import render_initial_board
 
-    rows, columns = 3, 5
-    monkeypatch.setattr(
-        "src.board.random.sample", lambda cells, _count: [cells[1], cells[14]]
-    )
-    state = new_game(rows, columns, 2)
+    rows, columns, mines = rectangular_game_parameters
+    state = new_game(rows, columns, mines)
     state = reveal_cell(state, 0, 2)
     state = toggle_flag(state, 2, 4)
-    render_state = Mock(
-        wraps=state,
-        spec_set=[
-            "dimensions",
-            "visible_adjacent_mine_count",
-            "is_mine_visible",
-            "is_flag_visible",
-        ],
-        dimensions=state.dimensions,
-    )
     root = tk.Tk()
 
     try:
         # WHEN
-        render_initial_board(root, render_state)
+        render_initial_board(root, _display_state(state))
         root.update()
 
         # THEN
@@ -183,17 +196,63 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
-def _right_click(root, cell):
+def _click(root, cell, button):
     def dispatch():
         try:
-            cell.event_generate("<ButtonPress-3>", x=5, y=5, when="now")
-            cell.event_generate("<ButtonRelease-3>", x=5, y=5, when="now")
+            if button == 1:
+                cell.event_generate("<Enter>", x=5, y=5, when="now")
+            cell.event_generate(f"<ButtonPress-{button}>", x=5, y=5, when="now")
+            cell.event_generate(f"<ButtonRelease-{button}>", x=5, y=5, when="now")
         finally:
             root.quit()
 
     root.after_idle(dispatch)
     root.mainloop()
     root.update_idletasks()
+
+
+def _right_click(root, cell):
+    _click(root, cell, 3)
+
+
+@pytest.mark.parametrize("row,column", [(2, 3), (1, 3)], ids=["edge", "interior"])
+@pytest.mark.parametrize("button", [1, 3], ids=["reveal", "flag"])
+def test_ui_fe_001_1_s2_routes_one_action_and_renders_the_returned_state(
+    rectangular_game_parameters, row, column, button
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    parameters = rectangular_game_parameters
+    original = _display_state(new_game(*parameters))
+    action = reveal_cell if button == 1 else toggle_flag
+    returned = _display_state(action(new_game(*parameters), row, column))
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, original, parameters)
+        root.update()
+        target = window.board_frame.grid_slaves(row=row, column=column)[0]
+
+        # WHEN
+        with (
+            patch.object(ui, "reveal_cell", return_value=returned) as reveal,
+            patch.object(ui, "toggle_flag", return_value=returned) as flag,
+        ):
+            _click(root, target, button)
+
+        # THEN
+        expected, unexpected = (reveal, flag) if button == 1 else (flag, reveal)
+        expected.assert_called_once_with(original, row, column)
+        unexpected.assert_not_called()
+        assert window.state is returned
+        displayed = window.board_frame.grid_slaves(row=row, column=column)[0]
+        assert displayed.winfo_ismapped()
+        assert displayed.cget("text") == ("1" if button == 1 else "F")
+    finally:
+        root.destroy()
 
 
 def _board_display(window):
