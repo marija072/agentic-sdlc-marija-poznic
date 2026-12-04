@@ -2,7 +2,7 @@ import tkinter as tk
 from collections.abc import Callable
 from functools import partial
 
-from src.game import GameState, new_game, toggle_flag
+from src.game import GameState, new_game, reveal_cell, toggle_flag
 
 _OUTCOME_MESSAGES = {"LOST": "Game Over", "WON": "You Win!"}
 
@@ -49,6 +49,9 @@ class GameWindow:
     def _toggle_flag(self, row: int, column: int, _event: tk.Event) -> None:
         self._dispatch_board_action(toggle_flag, row, column)
 
+    def _reveal_cell(self, row: int, column: int) -> None:
+        self._dispatch_board_action(reveal_cell, row, column)
+
     def _dispatch_board_action(
         self, action: Callable[[GameState, int, int], GameState], row: int, column: int
     ) -> None:
@@ -65,10 +68,9 @@ class GameWindow:
         render_initial_board(self.board_frame, self.state)
         for cell in self.board_frame.grid_slaves():
             position = cell.grid_info()
-            cell.bind(
-                "<ButtonRelease-3>",
-                partial(self._toggle_flag, position["row"], position["column"]),
-            )
+            row, column = position["row"], position["column"]
+            cell.configure(command=partial(self._reveal_cell, row, column))
+            cell.bind("<ButtonRelease-3>", partial(self._toggle_flag, row, column))
         message = _OUTCOME_MESSAGES.get(self.state.status)
         if message is not None:
             rows, columns = self.state.dimensions

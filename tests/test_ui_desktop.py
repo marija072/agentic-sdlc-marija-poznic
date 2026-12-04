@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from threading import Thread, get_ident
 from time import monotonic
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -43,6 +43,72 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
             cell.cget("text") == "" and cell.cget("relief") == "raised"
             for cell in cells
         )
+    finally:
+        root.destroy()
+
+
+@pytest.fixture
+def rectangular_game_parameters(monkeypatch):
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[1], cells[14]]
+    )
+    return 3, 5, 2
+
+
+def _display_state(state):
+    return Mock(
+        wraps=state,
+        spec_set=[
+            "dimensions",
+            "status",
+            "visible_adjacent_mine_count",
+            "is_mine_visible",
+            "is_flag_visible",
+            "is_cell_revealed",
+        ],
+        dimensions=state.dimensions,
+        status=state.status,
+    )
+
+
+def test_ui_fe_001_1_s1_renders_each_rectangular_board_coordinate(
+    rectangular_game_parameters,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import render_initial_board
+
+    rows, columns, mines = rectangular_game_parameters
+    state = new_game(rows, columns, mines)
+    state = reveal_cell(state, 0, 2)
+    state = toggle_flag(state, 2, 4)
+    root = tk.Tk()
+
+    try:
+        # WHEN
+        render_initial_board(root, _display_state(state))
+        root.update()
+
+        # THEN
+        cells = root.grid_slaves()
+        assert len(cells) == rows * columns
+        assert all(cell.winfo_ismapped() for cell in cells)
+        observed = {
+            (cell.grid_info()["row"], cell.grid_info()["column"]): (
+                cell.cget("text"),
+                cell.cget("relief"),
+            )
+            for cell in cells
+        }
+        expected = {
+            (row, column): ("", "raised")
+            for row in range(rows)
+            for column in range(columns)
+        }
+        expected[0, 2] = ("1", "sunken")
+        expected[2, 4] = ("F", "raised")
+        assert observed == expected
     finally:
         root.destroy()
 
@@ -130,17 +196,111 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
-def _right_click(root, cell):
+def _click(root, cell, button, *, after_dispatch=None):
     def dispatch():
         try:
-            cell.event_generate("<ButtonPress-3>", x=5, y=5, when="now")
-            cell.event_generate("<ButtonRelease-3>", x=5, y=5, when="now")
+            if button == 1:
+                cell.event_generate("<Enter>", x=5, y=5, when="now")
+            cell.event_generate(f"<ButtonPress-{button}>", x=5, y=5, when="now")
+            cell.event_generate(f"<ButtonRelease-{button}>", x=5, y=5, when="now")
+            if after_dispatch is not None:
+                after_dispatch()
         finally:
             root.quit()
 
     root.after_idle(dispatch)
     root.mainloop()
     root.update_idletasks()
+
+
+def _right_click(root, cell):
+    _click(root, cell, 3)
+
+
+@pytest.mark.parametrize("row,column", [(2, 3), (1, 3)], ids=["edge", "interior"])
+@pytest.mark.parametrize("button", [1, 3], ids=["reveal", "flag"])
+def test_ui_fe_001_1_s2_routes_one_action_and_renders_the_returned_state(
+    rectangular_game_parameters, row, column, button
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    parameters = rectangular_game_parameters
+    original = _display_state(new_game(*parameters))
+    action = reveal_cell if button == 1 else toggle_flag
+    returned = _display_state(action(new_game(*parameters), row, column))
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, original, parameters)
+        root.update()
+        target = window.board_frame.grid_slaves(row=row, column=column)[0]
+
+        # WHEN
+        with (
+            patch.object(ui, "reveal_cell", return_value=returned) as reveal,
+            patch.object(ui, "toggle_flag", return_value=returned) as flag,
+        ):
+            _click(root, target, button)
+
+        # THEN
+        expected, unexpected = (reveal, flag) if button == 1 else (flag, reveal)
+        expected.assert_called_once_with(original, row, column)
+        unexpected.assert_not_called()
+        assert window.state is returned
+        displayed = window.board_frame.grid_slaves(row=row, column=column)[0]
+        assert displayed.winfo_ismapped()
+        assert displayed.cget("text") == ("1" if button == 1 else "F")
+    finally:
+        root.destroy()
+
+
+def test_ui_story_001_s1_left_then_right_click_preserves_the_first_display_update(
+    rectangular_game_parameters,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import GameWindow
+
+    parameters = rectangular_game_parameters
+    state = new_game(*parameters)
+    root = tk.Tk()
+    updates = []
+
+    try:
+        window = GameWindow(root, state, parameters)
+        root.update()
+
+        def observe_update():
+            display = {
+                (cell.grid_info()["row"], cell.grid_info()["column"]): cell.cget("text")
+                for cell in window.board_frame.grid_slaves()
+            }
+            updates.append(
+                (window.board_frame.winfo_toplevel(), window.state.status, display)
+            )
+
+        # WHEN
+        safe_cell = window.board_frame.grid_slaves(row=0, column=0)[0]
+        _click(root, safe_cell, 1, after_dispatch=observe_update)
+        mine_cell = window.board_frame.grid_slaves(row=2, column=4)[0]
+        _click(root, mine_cell, 3, after_dispatch=observe_update)
+
+        # THEN
+        hidden = {(row, column): "" for row in range(3) for column in range(5)}
+        after_reveal = {**hidden, (0, 0): "1"}
+        after_flag = {**after_reveal, (2, 4): "F"}
+        assert updates == [
+            (root, "IN_PROGRESS", after_reveal),
+            (root, "IN_PROGRESS", after_flag),
+        ]
+        assert root.winfo_ismapped()
+        assert all(cell.winfo_ismapped() for cell in window.board_frame.grid_slaves())
+    finally:
+        root.destroy()
 
 
 def _board_display(window):
@@ -241,6 +401,49 @@ def test_game_fe_003_1_s2_right_click_on_a_revealed_cell_leaves_display_unchange
 
         # THEN
         toggle.assert_not_called()
+        assert _board_display(window) == previous_display
+        assert root.winfo_children() == previous_windows
+        report_error.assert_not_called()
+    finally:
+        root.destroy()
+
+
+def test_ui_fe_001_1_s3_left_click_on_a_revealed_cell_leaves_game_unchanged(
+    rectangular_game_parameters,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+    from tests.test_game import _snapshot_game_state
+
+    parameters = rectangular_game_parameters
+    state = reveal_cell(new_game(*parameters), 0, 2)
+    assert state.status == "IN_PROGRESS"
+    assert state.is_cell_revealed(0, 2)
+    before = _snapshot_game_state(state)
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+        target = window.board_frame.grid_slaves(row=0, column=2)[0]
+        previous_display = _board_display(window)
+        previous_windows = root.winfo_children()
+
+        # WHEN
+        with (
+            patch.object(ui, "reveal_cell", wraps=reveal_cell) as reveal,
+            patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle,
+            patch.object(root, "report_callback_exception") as report_error,
+        ):
+            _click(root, target, 1)
+
+        # THEN
+        reveal.assert_not_called()
+        toggle.assert_not_called()
+        after = _snapshot_game_state(window.state)
+        assert after == before == _snapshot_game_state(state)
         assert _board_display(window) == previous_display
         assert root.winfo_children() == previous_windows
         report_error.assert_not_called()
