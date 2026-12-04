@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from threading import Thread, get_ident
 from time import monotonic
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -43,6 +43,59 @@ def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
             cell.cget("text") == "" and cell.cget("relief") == "raised"
             for cell in cells
         )
+    finally:
+        root.destroy()
+
+
+def test_ui_fe_001_1_s1_renders_each_rectangular_board_coordinate(monkeypatch):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import render_initial_board
+
+    rows, columns = 3, 5
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[1], cells[14]]
+    )
+    state = new_game(rows, columns, 2)
+    state = reveal_cell(state, 0, 2)
+    state = toggle_flag(state, 2, 4)
+    render_state = Mock(
+        wraps=state,
+        spec_set=[
+            "dimensions",
+            "visible_adjacent_mine_count",
+            "is_mine_visible",
+            "is_flag_visible",
+        ],
+        dimensions=state.dimensions,
+    )
+    root = tk.Tk()
+
+    try:
+        # WHEN
+        render_initial_board(root, render_state)
+        root.update()
+
+        # THEN
+        cells = root.grid_slaves()
+        assert len(cells) == rows * columns
+        assert all(cell.winfo_ismapped() for cell in cells)
+        observed = {
+            (cell.grid_info()["row"], cell.grid_info()["column"]): (
+                cell.cget("text"),
+                cell.cget("relief"),
+            )
+            for cell in cells
+        }
+        expected = {
+            (row, column): ("", "raised")
+            for row in range(rows)
+            for column in range(columns)
+        }
+        expected[0, 2] = ("1", "sunken")
+        expected[2, 4] = ("F", "raised")
+        assert observed == expected
     finally:
         root.destroy()
 
