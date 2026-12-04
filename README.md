@@ -29,3 +29,40 @@ The CI/CD infrastructure for the Minesweeper kata includes:
 - GitHub Actions verification pending.
 
 Full test execution and pipeline verification are deferred until Module 5, when the kata implementation and tests become available.
+
+## Module 6: Build the Minesweeper application image
+
+From the repository root:
+
+```bash
+docker build -f Dockerfile.app -t kata-app .
+```
+
+`kata-app` runs the Tkinter application via `python -m src` as the
+non-root `minesweeper` user (UID/GID 1000). It is separate from the
+headless `kata-tests` image and GitHub Actions test workflow.
+
+To check the Python and Tk runtime without opening a window:
+
+```bash
+docker run --rm --network none --entrypoint python kata-app \
+  -c 'import sys, tkinter; print(sys.version.split()[0], tkinter.TkVersion)'
+```
+
+For a desktop launch on the Ubuntu/XWayland target (`DISPLAY=:0`), the
+application image is used with the local X11 socket and an already
+provisioned Xauthority file that authorizes this container's X11 client.
+Set `KATA_XAUTH` to the absolute path of that file, readable by UID 1000:
+
+```bash
+docker run --rm --network none \
+  -e DISPLAY=:0 -e XAUTHORITY=/run/kata-display.xauth \
+  --mount type=bind,source=/tmp/.X11-unix/X0,target=/tmp/.X11-unix/X0,readonly \
+  --mount "type=bind,source=${KATA_XAUTH},target=/run/kata-display.xauth,readonly" \
+  kata-app
+```
+
+Keep the credential file outside the repository and build context. Do not
+copy it into the image or relax host display access controls. Host display
+authorization, gameplay, and window closure still need to be verified under
+`BOARD-INFRA-001.4-S2`.
