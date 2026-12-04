@@ -572,19 +572,12 @@ def test_ui_be_001_1_s1_consecutive_actions_preserve_reveal_and_flag_state(monke
 
 
 def test_ui_be_002_1_s1_loss_exposes_flagged_mine_but_not_flagged_safe_cell(
-    monkeypatch,
+    mixed_visual_game,
 ):
     # GIVEN
-    monkeypatch.setattr(
-        "src.board.random.sample", lambda cells, _count: [cells[0], cells[2]]
-    )
-    rows, columns = 4, 5
-    state = new_game(rows, columns, 2)
+    state = mixed_visual_game
+    rows, columns = state.dimensions
     earlier_counts = {(1, 0): 1, (1, 1): 2}
-    for position in earlier_counts:
-        state = game.reveal_cell(state, *position)
-    state = game.toggle_flag(state, 0, 2)
-    state = game.toggle_flag(state, 1, 2)
 
     # WHEN
     lost = game.reveal_cell(state, 0, 0)

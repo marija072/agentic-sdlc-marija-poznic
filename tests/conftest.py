@@ -1,6 +1,6 @@
 import pytest
 
-from src.game import new_game, reveal_cell
+from src.game import new_game, reveal_cell, toggle_flag
 
 
 @pytest.fixture
@@ -29,3 +29,15 @@ def completed_game(game_with_two_mines, outcome):
         board.mark_flagged(*targets["flagged"])
         state = reveal_cell(state, 1, 1)
     return state, targets
+
+
+@pytest.fixture
+def mixed_visual_game(monkeypatch):
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[2]]
+    )
+    state = new_game(4, 5, 2)
+    state = reveal_cell(state, 1, 0)
+    state = reveal_cell(state, 1, 1)
+    state = toggle_flag(state, 0, 2)
+    return toggle_flag(state, 1, 2)
