@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src import game
 from src.board import Board
 from src.game import new_game
 
@@ -226,3 +227,209 @@ def test_game_be_001_2_s1_new_game_replaces_a_completed_game(completed_status):
     assert current.board is not previous_board
     assert current.status == "IN_PROGRESS"
     assert all(cell.state == "hidden" for row in current.board.grid for cell in row)
+
+
+@pytest.fixture
+def game_with_centre_mine(monkeypatch):
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[4]])
+    return new_game(3, 3, 1)
+
+
+def _snapshot_game_state(state):
+    return (
+        state.status,
+        state.dimensions,
+        tuple(
+            tuple((cell.is_mine, cell.adjacent_mine_count, cell.state) for cell in row)
+            for row in state.board.grid
+        ),
+    )
+
+
+def test_game_be_002_1_s1_reveals_only_the_safe_cell_with_a_nonzero_count(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+
+    # WHEN
+    updated = game.reveal_cell(state, 0, 0)
+
+    # THEN
+    assert updated.board.get_cell(0, 0).adjacent_mine_count == 1
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["revealed", "hidden", "hidden"],
+        ["hidden", "hidden", "hidden"],
+        ["hidden", "hidden", "hidden"],
+    ]
+    assert updated.status == "IN_PROGRESS"
+
+
+def test_game_be_002_1_s2_revealing_an_already_revealed_cell_leaves_state_unchanged(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    state.board.mark_revealed(0, 0)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    updated = game.reveal_cell(state, 0, 0)
+
+    # THEN
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+
+
+def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    state.board.mark_flagged(1, 0)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    updated = game.reveal_cell(state, 1, 0)
+
+    # THEN
+    assert updated.board.get_cell(1, 0).state == "flagged"
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+
+
+@pytest.fixture
+def game_with_corner_mine(monkeypatch):
+    monkeypatch.setattr("src.board.random.sample", lambda cells, _count: [cells[0]])
+    return new_game(3, 3, 1)
+
+
+def test_game_be_002_2_s1_cascade_reveals_all_safe_cells_in_one_update(
+    game_with_corner_mine,
+):
+    # GIVEN
+    state = game_with_corner_mine
+    coordinates = {(row, column) for row in range(3) for column in range(3)}
+    mine = (0, 0)
+
+    # WHEN
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    states = {
+        position: updated.board.get_cell(*position).state for position in coordinates
+    }
+    assert {
+        position for position, status in states.items() if status == "revealed"
+    } == (coordinates - {mine})
+    assert {position for position, status in states.items() if status == "hidden"} == {
+        mine
+    }
+
+
+def test_game_be_002_2_s2_cascade_leaves_flagged_cell_unrevealed(game_with_corner_mine):
+    # GIVEN
+    state = game_with_corner_mine
+    state.board.mark_flagged(0, 2)
+
+    # WHEN
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["hidden", "revealed", "flagged"],
+        ["revealed", "revealed", "revealed"],
+        ["revealed", "revealed", "revealed"],
+    ]
+    assert updated.status == "IN_PROGRESS"
+
+
+def test_game_be_002_2_s3_cascade_stops_at_numbered_boundary_cells(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[3]]
+    )
+    state = new_game(4, 4, 2)
+
+    # WHEN
+    updated = game.reveal_cell(state, 3, 0)
+
+    # THEN
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["hidden"] * 4,  # Both mines and the two safe cells beyond the boundary.
+        ["revealed"] * 4,  # Numbered boundary.
+        ["revealed"] * 4,
+        ["revealed"] * 4,
+    ]
+    assert updated.status == "IN_PROGRESS"
+
+
+def test_game_be_002_3_s1_revealing_a_mine_exposes_all_mines_and_sets_lost(monkeypatch):
+    # GIVEN
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[4], cells[8]]
+    )
+    state = new_game(3, 3, 2)
+    state.board.mark_revealed(0, 0)
+    state.board.mark_flagged(0, 1)
+
+    # WHEN
+    updated = game.reveal_cell(state, 1, 1)
+
+    # THEN
+    assert updated.status == "LOST"
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["revealed", "flagged", "hidden"],
+        ["hidden", "revealed", "hidden"],
+        ["hidden", "hidden", "revealed"],
+    ]
+
+
+def test_game_be_002_3_s2_revealing_the_last_safe_cell_wins_without_flags(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    first_seven = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+
+    # WHEN
+    intermediate_statuses = []
+    for row, column in first_seven:
+        state = game.reveal_cell(state, row, column)
+        intermediate_statuses.append(state.status)
+    updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    # GAME-STORY-002-S5: Only the eighth reveal wins the unflagged game.
+    assert intermediate_statuses == ["IN_PROGRESS"] * 7
+    assert updated.status == "WON"
+    assert updated.board.get_cell(2, 2).adjacent_mine_count == 1
+    assert [[cell.state for cell in row] for row in updated.board.grid] == [
+        ["revealed", "revealed", "revealed"],
+        ["revealed", "hidden", "revealed"],
+        ["revealed", "revealed", "revealed"],
+    ]
+
+
+def test_game_be_002_3_s3_winning_cascade_returns_won_in_the_same_update(
+    game_with_corner_mine,
+):
+    # GIVEN
+    state = game_with_corner_mine
+    intermediate_statuses = []
+    mark_revealed = state.board.mark_revealed
+
+    def track_reveal(row, column):
+        mark_revealed(row, column)
+        intermediate_statuses.append(state.status)
+
+    # WHEN
+    with patch.object(state.board, "mark_revealed", side_effect=track_reveal):
+        updated = game.reveal_cell(state, 2, 2)
+
+    # THEN
+    assert intermediate_statuses == ["IN_PROGRESS"] * 8
+    assert all(
+        cell.is_mine or cell.state == "revealed"
+        for row in updated.board.grid
+        for cell in row
+    )
+    assert updated.status == "WON"
