@@ -143,6 +143,13 @@ def _right_click(root, cell):
     root.update_idletasks()
 
 
+def _board_display(window):
+    return [
+        (widget, widget.cget("text"), widget.cget("relief"))
+        for widget in window.board_frame.grid_slaves()
+    ]
+
+
 @pytest.mark.parametrize(
     ("initially_flagged", "expected_text"),
     [(False, "F"), (True, "")],
@@ -222,13 +229,7 @@ def test_game_fe_003_1_s2_right_click_on_a_revealed_cell_leaves_display_unchange
         root.update()
         target = window.board_frame.grid_slaves(row=1, column=2)[0]
 
-        def display():
-            return [
-                (cell, cell.cget("text"), cell.cget("relief"))
-                for cell in window.board_frame.grid_slaves()
-            ]
-
-        previous_display = display()
+        previous_display = _board_display(window)
         previous_windows = root.winfo_children()
 
         # WHEN
@@ -240,7 +241,52 @@ def test_game_fe_003_1_s2_right_click_on_a_revealed_cell_leaves_display_unchange
 
         # THEN
         toggle.assert_not_called()
-        assert display() == previous_display
+        assert _board_display(window) == previous_display
+        assert root.winfo_children() == previous_windows
+        report_error.assert_not_called()
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("outcome", ["WON", "LOST"])
+@pytest.mark.parametrize("target_state", ["revealed", "hidden", "flagged"])
+@pytest.mark.parametrize("mouse_action", ["left-dispatch", "right-click"])
+def test_game_fe_004_1_s1_post_game_board_actions_leave_the_display_unchanged(
+    completed_game, outcome, target_state, mouse_action
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    state, targets = completed_game
+    assert state.status == outcome
+    row, column = targets[target_state]
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, (3, 3, 2))
+        root.update()
+        previous_display = _board_display(window)
+        previous_windows = root.winfo_children()
+
+        # WHEN
+        with (
+            patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle,
+            patch("src.game.reveal_cell", wraps=reveal_cell) as reveal,
+            patch.object(root, "report_callback_exception") as report_error,
+        ):
+            if mouse_action == "right-click":
+                target = window.board_frame.grid_slaves(row=row, column=column)[0]
+                _right_click(root, target)
+            else:
+                # Exercise the shared filter directly until left-click is wired.
+                window._dispatch_board_action(reveal, row, column)
+
+        # THEN
+        toggle.assert_not_called()
+        reveal.assert_not_called()
+        assert _board_display(window) == previous_display
         assert root.winfo_children() == previous_windows
         report_error.assert_not_called()
     finally:
