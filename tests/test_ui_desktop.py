@@ -457,7 +457,7 @@ def test_ui_fe_001_1_s3_left_click_on_a_revealed_cell_leaves_game_unchanged(
 
 @pytest.mark.parametrize("outcome", ["WON", "LOST"])
 @pytest.mark.parametrize("target_state", ["revealed", "hidden", "flagged"])
-@pytest.mark.parametrize("mouse_action", ["left-dispatch", "right-click"])
+@pytest.mark.parametrize("mouse_action", ["left-click", "right-click"])
 def test_game_fe_004_1_s1_post_game_board_actions_leave_the_display_unchanged(
     completed_game, outcome, target_state, mouse_action
 ):
@@ -480,15 +480,14 @@ def test_game_fe_004_1_s1_post_game_board_actions_leave_the_display_unchanged(
         # WHEN
         with (
             patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle,
-            patch("src.game.reveal_cell", wraps=reveal_cell) as reveal,
+            patch.object(ui, "reveal_cell", wraps=reveal_cell) as reveal,
             patch.object(root, "report_callback_exception") as report_error,
         ):
+            target = window.board_frame.grid_slaves(row=row, column=column)[0]
             if mouse_action == "right-click":
-                target = window.board_frame.grid_slaves(row=row, column=column)[0]
                 _right_click(root, target)
             else:
-                # Exercise the shared filter directly until left-click is wired.
-                window._dispatch_board_action(reveal, row, column)
+                _click(root, target, 1)
 
         # THEN
         toggle.assert_not_called()
