@@ -360,6 +360,49 @@ def test_game_fe_003_1_s2_right_click_on_a_revealed_cell_leaves_display_unchange
         root.destroy()
 
 
+def test_ui_fe_001_1_s3_left_click_on_a_revealed_cell_leaves_game_unchanged(
+    rectangular_game_parameters,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+    from tests.test_game import _snapshot_game_state
+
+    parameters = rectangular_game_parameters
+    state = reveal_cell(new_game(*parameters), 0, 2)
+    assert state.status == "IN_PROGRESS"
+    assert state.is_cell_revealed(0, 2)
+    before = _snapshot_game_state(state)
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, state, parameters)
+        root.update()
+        target = window.board_frame.grid_slaves(row=0, column=2)[0]
+        previous_display = _board_display(window)
+        previous_windows = root.winfo_children()
+
+        # WHEN
+        with (
+            patch.object(ui, "reveal_cell", wraps=reveal_cell) as reveal,
+            patch.object(ui, "toggle_flag", wraps=toggle_flag) as toggle,
+            patch.object(root, "report_callback_exception") as report_error,
+        ):
+            _click(root, target, 1)
+
+        # THEN
+        reveal.assert_not_called()
+        toggle.assert_not_called()
+        after = _snapshot_game_state(window.state)
+        assert after == before == _snapshot_game_state(state)
+        assert _board_display(window) == previous_display
+        assert root.winfo_children() == previous_windows
+        report_error.assert_not_called()
+    finally:
+        root.destroy()
+
+
 @pytest.mark.parametrize("outcome", ["WON", "LOST"])
 @pytest.mark.parametrize("target_state", ["revealed", "hidden", "flagged"])
 @pytest.mark.parametrize("mouse_action", ["left-dispatch", "right-click"])
