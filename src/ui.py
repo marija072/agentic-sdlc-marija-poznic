@@ -1,4 +1,5 @@
 import tkinter as tk
+from collections.abc import Callable
 from functools import partial
 
 from src.game import GameState, new_game, toggle_flag
@@ -46,9 +47,16 @@ class GameWindow:
         self._redraw_board()
 
     def _toggle_flag(self, row: int, column: int, _event: tk.Event) -> None:
-        if self.state.is_cell_revealed(row, column):
+        self._dispatch_board_action(toggle_flag, row, column)
+
+    def _dispatch_board_action(
+        self, action: Callable[[GameState, int, int], GameState], row: int, column: int
+    ) -> None:
+        if self.state.status != "IN_PROGRESS" or self.state.is_cell_revealed(
+            row, column
+        ):
             return
-        self.state = toggle_flag(self.state, row, column)
+        self.state = action(self.state, row, column)
         self._redraw_board()
 
     def _redraw_board(self) -> None:

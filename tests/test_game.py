@@ -3,6 +3,7 @@ import logging
 import os
 import subprocess  # nosec B404 - Used for process isolation in tests.
 import sys
+from contextlib import ExitStack
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
@@ -376,12 +377,11 @@ def test_game_be_002_2_s3_cascade_stops_at_numbered_boundary_cells(monkeypatch):
     assert updated.status == "IN_PROGRESS"
 
 
-def test_game_be_002_3_s1_revealing_a_mine_exposes_all_mines_and_sets_lost(monkeypatch):
+def test_game_be_002_3_s1_revealing_a_mine_exposes_all_mines_and_sets_lost(
+    game_with_two_mines,
+):
     # GIVEN
-    monkeypatch.setattr(
-        "src.board.random.sample", lambda cells, _count: [cells[4], cells[8]]
-    )
-    state = new_game(3, 3, 2)
+    state = game_with_two_mines
     state.board.mark_revealed(0, 0)
     state.board.mark_flagged(0, 1)
 
@@ -507,3 +507,39 @@ def test_game_be_003_1_s2_toggling_a_revealed_cell_does_not_mutate_the_board(
     mark_flagged.assert_not_called()
     clear_flag.assert_not_called()
     mark_revealed.assert_not_called()
+
+
+@pytest.mark.parametrize("outcome", ["WON", "LOST"])
+@pytest.mark.parametrize("target_state", ["revealed", "hidden", "flagged"])
+@pytest.mark.parametrize("action_name", ["reveal_cell", "toggle_flag"])
+def test_game_be_004_1_s1_rejects_post_game_actions_before_accessing_the_board(
+    completed_game, outcome, target_state, action_name
+):
+    # GIVEN
+    state, targets = completed_game
+    board = state.board
+    target = targets[target_state]
+    cell = board.get_cell(*target)
+    assert state.status == outcome
+    assert cell.state == target_state
+    assert cell.is_mine == (outcome == "WON" and target_state != "revealed")
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    with ExitStack() as stack:
+        board_methods = [
+            stack.enter_context(patch.object(board, name, wraps=getattr(board, name)))
+            for name in (
+                "get_cell",
+                "mark_revealed",
+                "mark_flagged",
+                "clear_flag",
+                "calculate_adjacent_counts",
+            )
+        ]
+        updated = getattr(game, action_name)(state, *target)
+
+    # THEN
+    for method in board_methods:
+        method.assert_not_called()
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)

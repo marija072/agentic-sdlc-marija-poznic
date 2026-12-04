@@ -41,6 +41,9 @@ def new_game(rows: int, columns: int, mine_count: int) -> GameState:
 
 
 def reveal_cell(state: GameState, row: int, column: int) -> GameState:
+    if state.status != "IN_PROGRESS":
+        return state
+
     board = state.board
     rows, columns = state.dimensions
     target = board.get_cell(row, column)
@@ -72,15 +75,17 @@ def reveal_cell(state: GameState, row: int, column: int) -> GameState:
                 if (near_row, near_column) != (row, column)
             )
 
-    if state.status == "IN_PROGRESS":
-        cells = (board.get_cell(r, c) for r in range(rows) for c in range(columns))
-        if all(cell.is_mine or cell.state == "revealed" for cell in cells):
-            state.status = "WON"
+    cells = (board.get_cell(r, c) for r in range(rows) for c in range(columns))
+    if all(cell.is_mine or cell.state == "revealed" for cell in cells):
+        state.status = "WON"
 
     return state
 
 
 def toggle_flag(state: GameState, row: int, column: int) -> GameState:
+    if state.status != "IN_PROGRESS":
+        return state
+
     board = state.board
     cell_state = board.get_cell(row, column).state
     if cell_state == "hidden":
