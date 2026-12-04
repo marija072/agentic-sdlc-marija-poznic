@@ -1,0 +1,228 @@
+import json
+import logging
+import os
+import subprocess  # nosec B404 - Used for process isolation in tests.
+import sys
+from importlib import import_module
+from importlib.util import find_spec
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from src.board import Board
+from src.game import new_game
+
+
+def test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(
+    monkeypatch,
+):
+    # GIVEN
+    default_rows, default_columns, default_mine_count = 3, 4, 2
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, count: [cells[0], cells[6]]
+    )
+    game_logic = (
+        import_module("src.game") if find_spec("src.game") is not None else None
+    )
+    new_game = getattr(game_logic, "new_game", None)
+
+    # WHEN
+    with patch.object(Board, "__init__", autospec=True, side_effect=Board.__init__) as (
+        create_board
+    ):
+        initial_state = (
+            new_game(default_rows, default_columns, default_mine_count)
+            if callable(new_game)
+            else None
+        )
+
+    # THEN
+    assert initial_state is not None, "Game Logic does not return an initial game state"
+    create_board.assert_called_once()
+    board = initial_state.board
+    assert board is create_board.call_args.args[0]
+    assert initial_state.status == "IN_PROGRESS"
+    assert len(board.grid) == default_rows
+    assert all(len(row) == default_columns for row in board.grid)
+    assert sum(cell.is_mine for row in board.grid for cell in row) == default_mine_count
+    assert all(cell.state == "hidden" for row in board.grid for cell in row)
+    assert [[cell.adjacent_mine_count for cell in row] for row in board.grid] == [
+        [None, 2, 1, 1],
+        [1, 2, None, 1],
+        [0, 1, 1, 1],
+    ]
+
+
+def test_game_infra_001_2_s1_new_game_keeps_state_and_configuration_in_memory(
+    monkeypatch, tmp_path
+):
+    # GIVEN
+    monkeypatch.chdir(tmp_path)
+    rows, columns, mine_count = 3, 4, 2
+
+    # WHEN
+    with patch("sqlite3.connect") as connect:
+        state = new_game(rows, columns, mine_count)
+
+    # THEN
+    assert state.status == "IN_PROGRESS"
+    assert (state.board.rows, state.board.columns) == (rows, columns)
+    assert sum(cell.is_mine for row in state.board.grid for cell in row) == mine_count
+    connect.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+def test_game_infra_001_2_s2_game_state_is_not_restored_after_process_exit(tmp_path):
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONPATH": str(project_root)}
+    script = """
+import contextlib
+import io
+import json
+import sys
+
+from src.game import new_game
+
+with contextlib.redirect_stdout(io.StringIO()):
+    state = new_game(2, 3, 1)
+
+if sys.argv[1] == "first":
+    state.board.mark_revealed(0, 0)
+    state.board.mark_flagged(0, 1)
+    state.status = "LOST"
+
+print(json.dumps({
+    "status": state.status,
+    "cells": [cell.state for row in state.board.grid for cell in row],
+}))
+"""
+
+    def run_session(session):
+        result = subprocess.run(  # nosec B603 - Fixed script and arguments; no shell.
+            [sys.executable, "-c", script, session],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=tmp_path,
+            env=env,
+        )
+        return json.loads(result.stdout)
+
+    previous = run_session("first")
+
+    # WHEN
+    fresh = run_session("second")
+
+    # THEN
+    assert previous["status"] == "LOST"
+    assert previous["cells"][:2] == ["revealed", "flagged"]
+    assert fresh == {"status": "IN_PROGRESS", "cells": ["hidden"] * 6}
+
+
+def test_game_infra_001_4_s1_reports_successful_initialisation(caplog, capsys):
+    # GIVEN
+    logger = logging.getLogger("src.game")
+    caplog.set_level(logging.INFO, logger=logger.name)
+    console = logging.StreamHandler()
+    logger.addHandler(console)
+
+    # WHEN
+    try:
+        new_game(3, 4, 2)
+    finally:
+        logger.removeHandler(console)
+
+    # THEN
+    assert "Game initialised: 3 rows, 4 columns, 2 mines" in capsys.readouterr().err
+
+
+def test_game_infra_001_4_s2_unexpected_initialisation_error_produces_traceback():
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    script = """
+from unittest.mock import patch
+
+from src.game import new_game
+
+error = RuntimeError("Simulated initialisation error")
+with patch("src.game.Board", side_effect=error):
+    new_game(3, 4, 2)
+"""
+
+    # WHEN
+    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+    )
+
+    # THEN
+    assert result.returncode != 0
+    assert "Traceback (most recent call last):" in result.stderr
+    assert "RuntimeError: Simulated initialisation error" in result.stderr
+
+
+def test_game_be_001_1_s2_initialises_without_a_display_or_tkinter():
+    # GIVEN
+    project_root = Path(__file__).resolve().parents[1]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"DISPLAY", "WAYLAND_DISPLAY"}
+    }
+    script = """
+import sys
+
+from pytest import MonkeyPatch
+
+tkinter_imports = []
+
+def record_import(event, args):
+    if event == "import" and args[0].split(".")[0] in {"tkinter", "_tkinter"}:
+        tkinter_imports.append(args[0])
+
+sys.addaudithook(record_import)
+
+from tests.test_game import (
+    test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress,
+)
+
+with MonkeyPatch.context() as monkeypatch:
+    test_game_be_001_1_s1_new_game_returns_an_initialised_board_in_progress(monkeypatch)
+
+assert not tkinter_imports, tkinter_imports
+"""
+
+    # WHEN
+    result = subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+        env=env,
+    )
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_be_001_2_s1_new_game_replaces_a_completed_game(completed_status):
+    # GIVEN
+    parameters = (3, 4, 2)
+    current = new_game(*parameters)
+    current.status = completed_status
+    previous_board = current.board
+    previous_board.mark_revealed(0, 0)
+    previous_board.mark_flagged(0, 1)
+
+    # WHEN
+    current = new_game(*parameters)
+
+    # THEN
+    assert current.board is not previous_board
+    assert current.status == "IN_PROGRESS"
+    assert all(cell.state == "hidden" for row in current.board.grid for cell in row)

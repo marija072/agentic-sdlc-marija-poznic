@@ -1,0 +1,326 @@
+import json
+import os
+import subprocess  # nosec B404 - Used to exercise native startup in isolation.
+import sys
+from pathlib import Path
+from threading import Thread, get_ident
+from time import monotonic
+from unittest.mock import patch
+
+import pytest
+
+from src.game import new_game
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("RUN_TKINTER_TESTS") != "1",
+    reason="requires a desktop display; set RUN_TKINTER_TESTS=1 to run",
+)
+
+
+def test_game_fe_001_1_s1_renders_a_complete_hidden_grid():
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import render_initial_board
+
+    rows, columns, mine_count = 3, 4, 2
+    state = new_game(rows, columns, mine_count)
+    root = tk.Tk()
+
+    try:
+        # WHEN
+        render_initial_board(root, state)
+        root.update()
+
+        # THEN
+        cells = root.grid_slaves()
+        assert len(cells) == rows * columns
+        assert {
+            (cell.grid_info()["row"], cell.grid_info()["column"]) for cell in cells
+        } == {(row, column) for row in range(rows) for column in range(columns)}
+        assert all(cell.winfo_ismapped() for cell in cells)
+        assert all(
+            cell.cget("text") == "" and cell.cget("relief") == "raised"
+            for cell in cells
+        )
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_infra_001_3_s1_new_game_click_is_handled_synchronously(completed_status):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+
+    parameters = (3, 4, 2)
+    previous = new_game(*parameters)
+    previous.status = completed_status
+    root = tk.Tk()
+    ui_thread = get_ident()
+    events = []
+    render = ui.render_initial_board
+
+    try:
+        window = ui.GameWindow(root, previous, parameters)
+        root.update()
+
+        def request_game(*args):
+            state = new_game(*args)
+            events.append(("game returned", get_ident(), id(state)))
+            return state
+
+        def redraw(parent, state):
+            events.append(("render started", get_ident(), id(state)))
+            render(parent, state)
+
+        def click_new_game():
+            button = window.new_game_button
+            try:
+                for event in ("<Enter>", "<ButtonPress-1>", "<ButtonRelease-1>"):
+                    button.event_generate(event, x=5, y=5, when="now")
+                events.append(("click returned", get_ident(), id(window.state)))
+            finally:
+                root.quit()
+
+        # WHEN
+        with (
+            patch.object(ui, "new_game", side_effect=request_game),
+            patch.object(ui, "render_initial_board", side_effect=redraw),
+            patch.object(
+                Thread, "start", side_effect=AssertionError("Unexpected worker thread")
+            ) as start_worker,
+        ):
+            root.after_idle(click_new_game)
+            root.mainloop()
+
+        # THEN
+        assert events == [
+            ("game returned", ui_thread, id(window.state)),
+            ("render started", ui_thread, id(window.state)),
+            ("click returned", ui_thread, id(window.state)),
+        ]
+        start_worker.assert_not_called()
+    finally:
+        root.destroy()
+
+
+def _run_native_startup(*, observe_board=False, restart_from=""):
+    project_root = Path(__file__).resolve().parents[1]
+    script = """
+import json
+import os
+import runpy
+import socket
+import sys
+import time
+import tkinter as tk
+from unittest.mock import patch
+
+def deny_ip_sockets(event, args):
+    if event == "socket.__new__" and args[1] in {socket.AF_INET, socket.AF_INET6}:
+        raise RuntimeError("IP networking is unavailable")
+
+sys.addaudithook(deny_ip_sockets)
+
+from src import ui
+
+started_at = float(sys.argv[1])
+observe_board = sys.argv[2] == "True"
+restart_from = sys.argv[3]
+wait_for_board = observe_board or bool(restart_from)
+startup_pid = os.getpid()
+create_root = tk.Tk
+create_game_window = ui.GameWindow
+windows = []
+mapped = []
+game_windows = []
+
+def open_game_window(*args, **kwargs):
+    game_window = create_game_window(*args, **kwargs)
+    game_windows.append(game_window)
+    return game_window
+
+def observe_and_close(root):
+    try:
+        if restart_from:
+            game_window = game_windows[0]
+            previous = game_window.state
+            previous.status = restart_from
+            game_window.new_game_button.invoke()
+            print(json.dumps({
+                "same_process": os.getpid() == startup_pid,
+                "same_window": (
+                    game_window.board_frame.winfo_toplevel() is root
+                    and bool(root.winfo_ismapped())
+                ),
+                "new_session": (
+                    game_window.state is not previous
+                    and game_window.state.status == "IN_PROGRESS"
+                ),
+            }))
+        elif observe_board:
+            elapsed = time.monotonic() - started_at
+            game_window = game_windows[0]
+            cells = game_window.board_frame.grid_slaves()
+            button = game_window.new_game_button
+            print(json.dumps({
+                "elapsed": elapsed,
+                "coordinates": [
+                    [cell.grid_info()["row"], cell.grid_info()["column"]]
+                    for cell in cells if cell.winfo_ismapped()
+                ],
+                "cells_hidden": all(
+                    cell.cget("text") == "" and cell.cget("relief") == "raised"
+                    for cell in cells
+                ),
+                "status": game_window.state.status,
+                "new_game_visible": (
+                    button.winfo_ismapped() and button.cget("text") == "New Game"
+                ),
+            }))
+    finally:
+        root.tk.call(root.protocol("WM_DELETE_WINDOW"))
+
+def open_window(*args, **kwargs):
+    root = create_root(*args, **kwargs)
+    windows.append(root)
+    observation_scheduled = False
+
+    def on_map(event):
+        nonlocal observation_scheduled
+        if event.widget is root:
+            mapped.append(root)
+            if not wait_for_board:
+                root.after_idle(observe_and_close, root)
+
+        if not wait_for_board or observation_scheduled or not game_windows:
+            return
+
+        game_window = game_windows[0]
+        if game_window.new_game_button.winfo_ismapped() and all(
+            cell.winfo_ismapped() for cell in game_window.board_frame.grid_slaves()
+        ):
+            observation_scheduled = True
+            root.after_idle(observe_and_close, root)
+
+    root.bind("<Map>", on_map)
+    return root
+
+with (
+    patch.object(tk, "Tk", side_effect=open_window),
+    patch.object(ui, "GameWindow", side_effect=open_game_window),
+):
+    runpy.run_module("src", run_name="__main__")
+
+assert len(windows) == 1 and mapped == windows
+assert not windows[0].tk.call("info", "commands", ".")
+"""
+
+    return subprocess.run(  # nosec B603 - Fixed test script; no shell.
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(monotonic()),
+            str(observe_board),
+            restart_from,
+        ],
+        capture_output=True,
+        text=True,
+        cwd=project_root,
+        timeout=10,
+    )
+
+
+def test_game_infra_001_1_s1_native_window_opens_and_closes_cleanly():
+    # GIVEN a local Tkinter display
+
+    # WHEN
+    result = _run_native_startup()
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    assert "INFO:src.game:Game initialised: 3 rows, 4 columns, 2 mines" in result.stderr
+
+
+def test_game_story_001_s1_native_startup_displays_the_board_within_two_seconds():
+    # GIVEN
+    from src.__main__ import DEFAULT_COLUMNS, DEFAULT_ROWS
+
+    expected = {
+        (row, column)
+        for row in range(DEFAULT_ROWS)
+        for column in range(DEFAULT_COLUMNS)
+    }
+
+    # WHEN
+    result = _run_native_startup(observe_board=True)
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    observed = json.loads(result.stdout.splitlines()[-1])
+    assert 0 <= observed["elapsed"] <= 2, observed["elapsed"]
+    assert len(observed["coordinates"]) == len(expected)
+    assert {tuple(position) for position in observed["coordinates"]} == expected
+    assert observed["cells_hidden"]
+    assert observed["status"] == "IN_PROGRESS"
+    assert observed["new_game_visible"]
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_story_001_s2_native_new_game_keeps_the_application_running(
+    completed_status,
+):
+    # GIVEN a native session with the completed outcome seeded as a fixture
+    # WHEN the player selects New Game in that running session
+    result = _run_native_startup(restart_from=completed_status)
+
+    # THEN
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout.splitlines()[-1]) == {
+        "same_process": True,
+        "same_window": True,
+        "new_session": True,
+    }
+
+
+@pytest.mark.parametrize("completed_status", ["WON", "LOST"])
+def test_game_fe_001_2_s1_new_game_replaces_the_displayed_board(completed_status):
+    # GIVEN
+    import tkinter as tk
+
+    from src import ui
+    from src.__main__ import DEFAULT_COLUMNS, DEFAULT_MINE_COUNT, DEFAULT_ROWS
+
+    defaults = (DEFAULT_ROWS, DEFAULT_COLUMNS, DEFAULT_MINE_COUNT)
+    previous = new_game(2, 3, 1)
+    previous.status = completed_status
+    root = tk.Tk()
+
+    try:
+        window = ui.GameWindow(root, previous, defaults)
+        outcome = tk.Label(window.board_frame, text=completed_status)
+        outcome.grid(row=2, column=0)
+        root.update()
+        assert outcome.winfo_ismapped()
+
+        # WHEN
+        with patch.object(ui, "new_game", wraps=new_game) as request:
+            window.new_game_button.invoke()
+
+        # THEN
+        request.assert_called_once_with(*defaults)
+        assert window.state.board is not previous.board
+        assert window.state.status == "IN_PROGRESS"
+        assert not outcome.winfo_exists()
+        cells = window.board_frame.grid_slaves()
+        assert len(cells) == DEFAULT_ROWS * DEFAULT_COLUMNS
+        assert all(
+            cell.cget("text") == "" and cell.cget("relief") == "raised"
+            for cell in cells
+        )
+        assert root.winfo_ismapped()
+    finally:
+        root.destroy()
