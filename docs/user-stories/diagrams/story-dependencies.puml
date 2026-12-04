@@ -1,0 +1,28 @@
+@startuml story-dependencies
+left to right direction
+
+rectangle "BOARD-STORY-001" as B1
+rectangle "BOARD-STORY-002" as B2
+rectangle "BOARD-STORY-003" as B3
+rectangle "GAME-STORY-001" as G1
+rectangle "GAME-STORY-002" as G2
+rectangle "GAME-STORY-003" as G3
+rectangle "GAME-STORY-004" as G4
+rectangle "GAME-STORY-005" as G5
+rectangle "UI-STORY-001" as U1
+rectangle "UI-STORY-002" as U2
+
+B1 --> B2
+B1 --> B3
+B1 --> G1
+B1 --> G2
+B1 --> G5
+B2 --> G3
+G1 --> G2
+G1 --> G3
+G1 --> G5
+G1 --> U1
+G2 --> G4
+G2 --> U1
+U1 --> U2
+@enduml

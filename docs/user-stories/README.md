@@ -3,8 +3,8 @@
 ## Domains and Architectural Responsibilities
 
 The Minesweeper application is organised around three architectural components
-established in ADR-001 (architecture/09-architecture-decisions.md) and
-constrained by SC-3 (architecture/02-constraints.md). These are component-level
+established in ADR-001 (docs/architecture/09-architecture-decisions.md) and
+constrained by SC-3 (docs/architecture/02-constraints.md). These are component-level
 domains derived from the building block view, not formally established
 DDD bounded contexts.
 
@@ -68,7 +68,7 @@ and core gameplay are classified as Core.
 
 **BOARD-STORY-001** is the foundation of the entire system. The kata algorithm
 — mine placement and adjacent count calculation — is the stated starting point
-of the project (architecture/02-constraints.md — SC-1) and is required by
+of the project (docs/architecture/02-constraints.md — SC-1) and is required by
 every other story. Without a correctly initialised board, no gameplay is
 possible.
 
@@ -210,22 +210,7 @@ verification updates. `BOARD-STORY-002`, `BOARD-STORY-003`, and
 
 ## Story Dependencies
 
-```mermaid
-flowchart LR
-    BOARD-STORY-001 --> BOARD-STORY-002
-    BOARD-STORY-001 --> BOARD-STORY-003
-    BOARD-STORY-001 --> GAME-STORY-001
-    BOARD-STORY-001 --> GAME-STORY-002
-    BOARD-STORY-001 --> GAME-STORY-005
-    BOARD-STORY-002 --> GAME-STORY-003
-    GAME-STORY-001 --> GAME-STORY-002
-    GAME-STORY-001 --> GAME-STORY-003
-    GAME-STORY-001 --> GAME-STORY-005
-    GAME-STORY-001 --> UI-STORY-001
-    GAME-STORY-002 --> GAME-STORY-004
-    GAME-STORY-002 --> UI-STORY-001
-    UI-STORY-001 --> UI-STORY-002
-```
+![Story Dependencies](diagrams/story-dependencies.svg)
 
 Arrows point from an implementation prerequisite to the story that depends on it.
 These are distinct from the architectural component dependencies

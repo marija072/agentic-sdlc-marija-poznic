@@ -28,7 +28,7 @@ You read architecture documents and produce testable user stories with full deco
 
 ## Workflow
 
-1. Read the architecture documents in `architecture/`, including relevant diagrams, constraints, architectural decisions, functional goals and quality requirements.
+1. Read the architecture documents in `docs/architecture/`, including relevant diagrams, constraints, architectural decisions, functional goals and quality requirements.
 2. Extract domains, bounded contexts where explicitly supported, and major components. Distinguish architectural components from formal DDD bounded contexts.
 3. Identify relevant DDD entities, aggregates, value objects and domain responsibilities where supported by the architecture. Do not introduce unnecessary DDD abstractions.
 4. Read existing story files and previously approved story inventories when available.

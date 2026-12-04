@@ -13,3 +13,7 @@ htmlcov/
 
 # Backup files
 *.bak
+
+# Generated Sphinx documentation
+docs/_build/
+docs/README.md
