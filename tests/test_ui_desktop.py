@@ -154,7 +154,7 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         "src.board.random.sample", lambda cells, _count: [cells[0], cells[3]]
     )
     parameters = (4, 4, 2)
-    state = new_game(*parameters)
+    state = toggle_flag(new_game(*parameters), 0, 3)
     root = tk.Tk()
 
     try:
@@ -187,11 +187,15 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
             ("0", "sunken"),
             ("0", "sunken"),
         ]
-        assert observed == {
+        expected_display = {
             (row, column): expected
             for row, expected in enumerate(expected_rows)
             for column in range(4)
         }
+        # UI-FE-002.1-S1: The flagged mine shows only a flag alongside hidden
+        # cells and the revealed zero counts.
+        expected_display[0, 3] = ("F", "raised")
+        assert observed == expected_display
     finally:
         root.destroy()
 
@@ -564,41 +568,67 @@ def test_game_infra_002_2_s1_cascade_returns_complete_state_before_redraw(monkey
         root.destroy()
 
 
-def test_game_fe_002_2_s1_first_loss_render_shows_all_mines_and_game_over(monkeypatch):
+def test_game_fe_002_2_s1_first_loss_render_shows_all_mines_and_game_over(
+    hidden_visual_game,
+):
     # GIVEN
     import tkinter as tk
 
     from src.ui import GameWindow
 
-    monkeypatch.setattr(
-        "src.board.random.sample", lambda cells, _count: [cells[4], cells[8]]
-    )
-    parameters = (3, 3, 2)
-    state = new_game(*parameters)
+    state = hidden_visual_game
+    rows, columns = state.dimensions
     root = tk.Tk()
 
     try:
-        window = GameWindow(root, state, parameters)
-        root.update()
-        assert window.board_frame.grid_slaves(row=1, column=1)[0].cget("text") == ""
-
-        # WHEN
-        window.state = reveal_cell(state, 1, 1)
-        window._redraw_board()
+        window = GameWindow(root, state, (rows, columns, 2))
         root.update()
 
-        # THEN
-        assert [
-            [
-                window.board_frame.grid_slaves(row=row, column=column)[0].cget("text")
-                for column in range(3)
+        def display():
+            cells = [
+                widget
+                for widget in window.board_frame.grid_slaves()
+                if isinstance(widget, tk.Button)
             ]
-            for row in range(3)
-        ] == [
-            ["", "", ""],
-            ["", "*", ""],
-            ["", "", "*"],
-        ]
+            assert len(cells) == rows * columns
+            assert all(cell.winfo_ismapped() for cell in cells)
+            return {
+                (cell.grid_info()["row"], cell.grid_info()["column"]): (
+                    cell.cget("text"),
+                    cell.cget("relief"),
+                )
+                for cell in cells
+            }
+
+        hidden = {
+            (row, column): ("", "raised")
+            for row in range(rows)
+            for column in range(columns)
+        }
+        assert display() == hidden
+
+        # WHEN the player reveals and flags the approved cells (UI-STORY-002-S1)
+        for row, column, button in [(1, 0, 1), (1, 1, 1), (0, 2, 3), (1, 2, 3)]:
+            cell = window.board_frame.grid_slaves(row=row, column=column)[0]
+            _click(root, cell, button)
+
+        # THEN only the two counts and two flags are displayed
+        active = {
+            **hidden,
+            (1, 0): ("1", "sunken"),
+            (1, 1): ("2", "sunken"),
+            (0, 2): ("F", "raised"),
+            (1, 2): ("F", "raised"),
+        }
+        assert display() == active
+        assert window.state.status == "IN_PROGRESS"
+
+        # WHEN the player reveals the unflagged mine
+        mine = window.board_frame.grid_slaves(row=0, column=0)[0]
+        _click(root, mine, 1)
+
+        # THEN both mines are exposed, including the flagged one (UI-FE-002.1-S2)
+        assert display() == {**active, (0, 0): ("*", "sunken"), (0, 2): ("*", "sunken")}
         messages = [
             widget
             for widget in window.board_frame.winfo_children()
