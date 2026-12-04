@@ -295,6 +295,20 @@ def test_game_be_002_1_s3_revealing_a_flagged_cell_leaves_state_unchanged(
     assert updated.board.get_cell(1, 0).state == "flagged"
     assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
 
+    # WHEN the flag is removed from that same cell (GAME-STORY-003-S3)
+    unflagged = game.toggle_flag(updated, 1, 0)
+
+    # THEN removing the flag does not reveal the cell
+    assert unflagged.board.get_cell(1, 0).state == "hidden"
+    assert unflagged.visible_adjacent_mine_count(1, 0) is None
+
+    # WHEN the cell is revealed again
+    revealed = game.reveal_cell(unflagged, 1, 0)
+
+    # THEN the cell is revealed and its count is available to the UI
+    assert revealed.board.get_cell(1, 0).state == "revealed"
+    assert revealed.visible_adjacent_mine_count(1, 0) == 1
+
 
 @pytest.fixture
 def game_with_corner_mine(monkeypatch):
@@ -433,3 +447,63 @@ def test_game_be_002_3_s3_winning_cascade_returns_won_in_the_same_update(
         for cell in row
     )
     assert updated.status == "WON"
+
+
+@pytest.mark.parametrize(
+    ("initial_state", "expected_state", "board_method"),
+    [
+        ("hidden", "flagged", "mark_flagged"),
+        ("flagged", "hidden", "clear_flag"),
+    ],
+)
+def test_game_be_003_1_s1_toggles_only_the_addressed_unrevealed_cell(
+    game_with_centre_mine, initial_state, expected_state, board_method
+):
+    # GIVEN
+    state = game_with_centre_mine
+    row, column = 1, 0
+    if initial_state == "flagged":
+        state.board.mark_flagged(row, column)
+    _, dimensions, cells = _snapshot_game_state(state)
+    expected_cells = [list(cell_row) for cell_row in cells]
+    is_mine, count, _ = expected_cells[row][column]
+    expected_cells[row][column] = (is_mine, count, expected_state)
+    update_cell = getattr(state.board, board_method)
+
+    # WHEN
+    with patch.object(state.board, board_method, wraps=update_cell) as update:
+        updated = game.toggle_flag(state, row, column)
+
+    # THEN
+    update.assert_called_once_with(row, column)
+    assert _snapshot_game_state(updated) == (
+        "IN_PROGRESS",
+        dimensions,
+        tuple(tuple(cell_row) for cell_row in expected_cells),
+    )
+
+
+def test_game_be_003_1_s2_toggling_a_revealed_cell_does_not_mutate_the_board(
+    game_with_centre_mine,
+):
+    # GIVEN
+    state = game_with_centre_mine
+    board = state.board
+    board.mark_revealed(1, 0)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    with (
+        patch.object(board, "mark_flagged", wraps=board.mark_flagged) as mark_flagged,
+        patch.object(board, "clear_flag", wraps=board.clear_flag) as clear_flag,
+        patch.object(
+            board, "mark_revealed", wraps=board.mark_revealed
+        ) as mark_revealed,
+    ):
+        updated = game.toggle_flag(state, 1, 0)
+
+    # THEN
+    assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+    mark_flagged.assert_not_called()
+    clear_flag.assert_not_called()
+    mark_revealed.assert_not_called()

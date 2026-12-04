@@ -25,6 +25,12 @@ class GameState:
         cell = self.board.get_cell(row, column)
         return cell.is_mine and cell.state == "revealed"
 
+    def is_flag_visible(self, row: int, column: int) -> bool:
+        return self.board.get_cell(row, column).state == "flagged"
+
+    def is_cell_revealed(self, row: int, column: int) -> bool:
+        return self.board.get_cell(row, column).state == "revealed"
+
 
 def new_game(rows: int, columns: int, mine_count: int) -> GameState:
     board = Board(rows, columns, mine_count)
@@ -71,4 +77,14 @@ def reveal_cell(state: GameState, row: int, column: int) -> GameState:
         if all(cell.is_mine or cell.state == "revealed" for cell in cells):
             state.status = "WON"
 
+    return state
+
+
+def toggle_flag(state: GameState, row: int, column: int) -> GameState:
+    board = state.board
+    cell_state = board.get_cell(row, column).state
+    if cell_state == "hidden":
+        board.mark_flagged(row, column)
+    elif cell_state == "flagged":
+        board.clear_flag(row, column)
     return state
