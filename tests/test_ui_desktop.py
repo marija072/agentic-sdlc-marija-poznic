@@ -196,13 +196,15 @@ def test_game_fe_002_1_s2_renders_the_complete_cascade_in_one_update(monkeypatch
         root.destroy()
 
 
-def _click(root, cell, button):
+def _click(root, cell, button, *, after_dispatch=None):
     def dispatch():
         try:
             if button == 1:
                 cell.event_generate("<Enter>", x=5, y=5, when="now")
             cell.event_generate(f"<ButtonPress-{button}>", x=5, y=5, when="now")
             cell.event_generate(f"<ButtonRelease-{button}>", x=5, y=5, when="now")
+            if after_dispatch is not None:
+                after_dispatch()
         finally:
             root.quit()
 
@@ -251,6 +253,52 @@ def test_ui_fe_001_1_s2_routes_one_action_and_renders_the_returned_state(
         displayed = window.board_frame.grid_slaves(row=row, column=column)[0]
         assert displayed.winfo_ismapped()
         assert displayed.cget("text") == ("1" if button == 1 else "F")
+    finally:
+        root.destroy()
+
+
+def test_ui_story_001_s1_left_then_right_click_preserves_the_first_display_update(
+    rectangular_game_parameters,
+):
+    # GIVEN
+    import tkinter as tk
+
+    from src.ui import GameWindow
+
+    parameters = rectangular_game_parameters
+    state = new_game(*parameters)
+    root = tk.Tk()
+    updates = []
+
+    try:
+        window = GameWindow(root, state, parameters)
+        root.update()
+
+        def observe_update():
+            display = {
+                (cell.grid_info()["row"], cell.grid_info()["column"]): cell.cget("text")
+                for cell in window.board_frame.grid_slaves()
+            }
+            updates.append(
+                (window.board_frame.winfo_toplevel(), window.state.status, display)
+            )
+
+        # WHEN
+        safe_cell = window.board_frame.grid_slaves(row=0, column=0)[0]
+        _click(root, safe_cell, 1, after_dispatch=observe_update)
+        mine_cell = window.board_frame.grid_slaves(row=2, column=4)[0]
+        _click(root, mine_cell, 3, after_dispatch=observe_update)
+
+        # THEN
+        hidden = {(row, column): "" for row in range(3) for column in range(5)}
+        after_reveal = {**hidden, (0, 0): "1"}
+        after_flag = {**after_reveal, (2, 4): "F"}
+        assert updates == [
+            (root, "IN_PROGRESS", after_reveal),
+            (root, "IN_PROGRESS", after_flag),
+        ]
+        assert root.winfo_ismapped()
+        assert all(cell.winfo_ismapped() for cell in window.board_frame.grid_slaves())
     finally:
         root.destroy()
 
