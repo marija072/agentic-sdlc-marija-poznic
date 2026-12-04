@@ -543,3 +543,29 @@ def test_game_be_004_1_s1_rejects_post_game_actions_before_accessing_the_board(
     for method in board_methods:
         method.assert_not_called()
     assert _snapshot_game_state(updated) == before == _snapshot_game_state(state)
+
+
+def test_ui_be_001_1_s1_consecutive_actions_preserve_reveal_and_flag_state(monkeypatch):
+    # GIVEN
+    rows, columns = 3, 5
+    mines = [(0, 1), (2, 4)]
+    monkeypatch.setattr(
+        "src.board.random.sample",
+        lambda cells, _count: [cells[row * columns + column] for row, column in mines],
+    )
+    state = new_game(rows, columns, len(mines))
+
+    # WHEN
+    first = game.reveal_cell(state, 0, 0)
+    first_count = first.visible_adjacent_mine_count(0, 0)
+    first_status = first.status
+    second = game.toggle_flag(first, 2, 4)
+
+    # THEN
+    assert first_count == second.visible_adjacent_mine_count(0, 0) == 1
+    assert first_status == second.status == "IN_PROGRESS"
+    positions = {(row, column) for row in range(rows) for column in range(columns)}
+    revealed = {coord for coord in positions if second.is_cell_revealed(*coord)}
+    flagged = {coord for coord in positions if second.is_flag_visible(*coord)}
+    assert revealed == {(0, 0)}
+    assert flagged == {(2, 4)}
