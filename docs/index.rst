@@ -47,6 +47,7 @@ CI/CD and local Docker deployment.
 
    verification/GAME-STORY-005
    verification/MODULE-6-INTEGRATION
+   verification/MODULE-6-FINAL-REPORT
 
 Indices and tables
 ==================
