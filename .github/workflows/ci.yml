@@ -14,6 +14,7 @@ on:
       - '.dockerignore'
       - 'pyproject.toml'
       - '.github/workflows/ci.yml'
+      - 'scripts/run-kata-app.sh'
       - 'scripts/hooks/docker-test.sh'
       - '.pre-commit-config.yaml'
 
@@ -28,6 +29,7 @@ on:
       - '.dockerignore'
       - 'pyproject.toml'
       - '.github/workflows/ci.yml'
+      - 'scripts/run-kata-app.sh'
       - 'scripts/hooks/docker-test.sh'
       - '.pre-commit-config.yaml'
 

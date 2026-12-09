@@ -4,6 +4,8 @@ set -euo pipefail
 umask 077
 
 display=${DISPLAY:-}
+# Normalize the local unix:N spelling before validating the display.
+display=${display#unix}
 if [[ ! $display =~ ^:([0-9]+)([.][0-9]+)?$ ]]; then
     printf 'Set DISPLAY to a local XWayland display, such as :0.\n' >&2
     exit 1
@@ -16,10 +18,17 @@ if [[ ! -S $socket || ! -f $host_auth || ! -r $host_auth ]]; then
     printf 'A local X11 socket and readable host Xauthority file are required.\n' >&2
     exit 1
 fi
-if [[ $(id -u):$(id -g) != 1000:1000 ]]; then
-    printf 'This launch procedure requires host UID/GID 1000:1000.\n' >&2
-    exit 1
-fi
+
+# Use one numeric ID for both fields, distinct from the host user and groups.
+host_uid=$(id -u)
+host_gid=$(id -g)
+host_groups=$(id -G)
+app_id=10001
+while [[ $app_id == "$host_uid" || $app_id == "$host_gid" ||
+    " $host_groups " == *" $app_id "* ]]; do
+    ((app_id += 1))
+done
+app_identity=$app_id:$app_id
 
 socket_gid=$(stat -Lc '%g' -- "$socket")
 host_name=$(hostname)
@@ -84,7 +93,6 @@ chmod 600 "$auth_file"
 
 # Keep the private copy readable only by an identity that is not the host
 # desktop user. Confine the ownership handoff to this one file.
-app_identity=10001:10001
 container_auth=/run/kata-display.xauth
 if ! docker run --rm --network none --ipc private --read-only \
     --user 0:0 --cap-drop ALL --cap-add CHOWN --security-opt no-new-privileges \
