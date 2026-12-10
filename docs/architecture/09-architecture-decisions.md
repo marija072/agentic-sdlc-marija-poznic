@@ -89,6 +89,10 @@ and does not demonstrate GUI deployment.
   disabled, using authenticated X11 access over a local Unix socket to the
   host display. The socket carries display and input traffic; application
   components still communicate in-process.
+- The launcher selects a non-root UID and primary GID that avoid the host
+  UID, primary GID, and supplementary groups, and assigns the temporary
+  credential to that same identity. The socket's owning GID is passed as
+  a supplementary group for socket access.
 - Expose only the required display socket and narrowly provisioned
   authorization material. Keep credentials out of images and logs. Do not
   use privileged mode, host IPC sharing, host networking, or unrestricted
@@ -102,13 +106,16 @@ and does not demonstrate GUI deployment.
   XWayland does not guarantee isolation between its X11 clients. Use a
   trusted image in a trusted local desktop session. Read-only mounts do not
   restrict what the X11 protocol permits.
-- **Portability:** Ubuntu with XWayland is the verification target, not a
-  claim of successful verification. Display socket paths, authorization,
-  user ID mappings, and host security policies can vary. No Docker support
-  is claimed for other Linux setups (including Xorg-only or Wayland without
-  XWayland), headless hosts, remote Docker daemons, or macOS/Windows Docker
-  Desktop. Offline execution applies once the image is available; building
-  or obtaining it may require network access.
+- **Portability:** The launcher requires a local X11/XWayland filesystem
+  socket under `/tmp/.X11-unix`, socket access through its owning group,
+  one matching `FamilyLocal` authorization record, and a local rootful
+  Docker daemon without user namespace remapping. It accepts `:N`,
+  `:N.screen`, `unix:N`, and `unix:N.screen`. Ubuntu 22.04 with XWayland is
+  the verification target. Rootless Docker, user namespace remapping,
+  remote Docker daemons, headless hosts, and macOS/Windows Docker Desktop
+  are outside this setup; Xorg-only configurations were not verified for
+  issue #38. Offline execution applies once the image is available;
+  building or obtaining it may require network access.
 - **Verification:** On the target desktop, verify that the image builds,
   the container runs non-root with networking disabled and without the
   prohibited privileges or sharing, the window opens and accepts player

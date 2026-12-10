@@ -3,7 +3,7 @@ set -e
 
 # Run when source, test, build, or infrastructure files are staged
 # (Added, Copied, Modified, Renamed, or Deleted).
-STAGED=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '(^src/|^tests/|^Dockerfile$|^requirements\.txt$|^\.dockerignore$|^scripts/hooks/docker-test\.sh$|^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$)' || true)
+STAGED=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '(^src/|^tests/|^Dockerfile$|^requirements\.txt$|^\.dockerignore$|^scripts/run-kata-app\.sh$|^scripts/hooks/docker-test\.sh$|^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$)' || true)
 
 if [ -z "$STAGED" ]; then
     exit 0

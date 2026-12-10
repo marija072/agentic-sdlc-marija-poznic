@@ -74,4 +74,4 @@ repos:
         entry: bash scripts/hooks/docker-test.sh
         language: system
         pass_filenames: false
-        files: '(^src/|^tests/|^Dockerfile$|^requirements\.txt$|^\.dockerignore$|^scripts/hooks/docker-test\.sh$|^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$)'
+        files: '(^src/|^tests/|^Dockerfile$|^requirements\.txt$|^\.dockerignore$|^scripts/run-kata-app\.sh$|^scripts/hooks/docker-test\.sh$|^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$)'

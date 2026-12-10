@@ -93,7 +93,17 @@ Build and run the headless Docker test environment:
     docker build -t kata-tests .
     docker run --rm kata-tests
 
-### Integrated Regression Results
+### Current Regression Results (issue #38)
+
+| Environment | Passed | Skipped | Failed |
+|---|---:|---:|---:|
+| Native desktop | 111 | 0 | 0 |
+| Headless Docker | 75 | 36 | 0 |
+
+Both runs include the 19 new launcher tests. Headless Docker intentionally
+skips the 36 desktop tests.
+
+### Historical Module 6 Regression Results
 
 | Environment | Passed | Skipped | Failed |
 |---|---:|---:|---:|
@@ -166,33 +176,35 @@ docker run --rm --network none --entrypoint python kata-app \
 
 ### Run on the local Ubuntu/XWayland desktop
 
-From a terminal in the graphical session, use a local `DISPLAY`
-(for example `:0`), its X11 socket (for example `/tmp/.X11-unix/X0`),
-and a readable `XAUTHORITY` file (or `~/.Xauthority`) with a valid local
-cookie. This procedure requires `xauth`, local Docker, and host UID/GID
-1000:1000. The socket must grant its owning group write permission to
-connect, as mode `0775` does on the verified host.
+Run from a local Linux X11 or XWayland session with `xauth` and a local,
+rootful Docker daemon without user namespace remapping. Supported `DISPLAY`
+forms are `:N`, `:N.screen`, `unix:N`, and `unix:N.screen`; the launcher strips
+the `unix` prefix and rejects remote or malformed values. The display must
+have a filesystem socket at `/tmp/.X11-unix/XN` and a readable `XAUTHORITY`
+file (or `~/.Xauthority`). The socket must allow its owning group to connect,
+as mode `0775` does on the verified host.
 
 ```bash
 bash scripts/run-kata-app.sh
 ```
 
-The launcher selects one local MIT-MAGIC-COOKIE-1 record for this host and
-display. It gives the container the host's hostname so the X11 client can
+The launcher requires exactly one valid local MIT-MAGIC-COOKIE-1 record for
+this host and display (including XWayland records with an empty display
+field). It gives the container the host's hostname so the X11 client can
 match the `FamilyLocal` record without wildcard authorization. The launcher
 keeps the temporary authorization file in a private directory under `/tmp`,
 mounts it and only the selected display socket read-only, and removes the
 temporary directory on exit. It leaves the original Xauthority file unchanged
 and never displays the cookie.
 
-The application runs with UID and primary GID **10001:10001**. The
-launcher reads the socket's owning GID with `stat` and adds it as a
-supplementary group so the application can connect to the socket without
-inheriting the host UID's `SI:localuser` allowance. XWayland still checks
-the cookie.
+The host UID/GID no longer needs to be `1000:1000`. The launcher reads the
+host UID, primary GID, and supplementary groups and selects a non-root
+application UID and primary GID that avoid those IDs. It adds only the
+socket's owning GID as a supplementary group so the application can connect
+without inheriting the host UID's `SI:localuser` allowance.
 
 A short-lived setup container grants only the `CHOWN` capability to
-assign the temporary credential file to UID/GID 10001:10001 without
+assign the temporary credential file to the selected UID/GID without
 changing its `0600` permissions. Its only bind mount is that temporary
 file; it never mounts the display socket or the host Xauthority file.
 The application mounts the credential read-only.
@@ -205,7 +217,19 @@ This procedure assumes the X server does not independently authorize
 the application UID or all local clients. Use only a trusted image
 and desktop session (ADR-002).
 
-### Manual deployment verification (issue #14)
+Rootless Docker, user namespace remapping, remote Docker daemons, and
+sessions without a local X11 filesystem socket are outside the supported
+setup. Host socket permissions, authorization formats, and display access
+policies can vary. Xorg-only setups and other host platforms were not
+verified for issue #38.
+
+### Manual deployment verification (issue #38)
+
+On Ubuntu 22.04 with XWayland, the GUI launched successfully with both the
+standard `:N` and the `unix:N` form of `DISPLAY`. Closing the application
+removed the container and the temporary credential directory.
+
+### Historical manual deployment verification (issue #14)
 
 Verified on Ubuntu 22.04 with XWayland (`DISPLAY=:0`):
 
