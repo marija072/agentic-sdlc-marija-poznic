@@ -597,3 +597,16 @@ def test_ui_be_002_1_s1_loss_exposes_flagged_mine_but_not_flagged_safe_cell(
         assert lost.is_cell_revealed(*position)
         assert lost.visible_adjacent_mine_count(*position) == count
         assert not lost.is_flag_visible(*position)
+
+
+def test_game_story_006_s1_new_game_has_zero_flags_and_count_is_read_only():
+    # GIVEN
+    state = new_game(3, 4, 2)
+
+    # WHEN
+    count = state.flag_count
+
+    # THEN
+    assert count == 0
+    with pytest.raises(AttributeError):
+        state.flag_count = 1

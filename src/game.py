@@ -15,6 +15,15 @@ class GameState:
     def dimensions(self) -> tuple[int, int]:
         return self.board.rows, self.board.columns
 
+    @property
+    def flag_count(self) -> int:
+        rows, columns = self.dimensions
+        return sum(
+            self.is_flag_visible(row, column)
+            for row in range(rows)
+            for column in range(columns)
+        )
+
     def visible_adjacent_mine_count(self, row: int, column: int) -> int | None:
         cell = self.board.get_cell(row, column)
         return cell.adjacent_mine_count if cell.state == "revealed" else None
