@@ -48,6 +48,9 @@ CI/CD and local Docker deployment.
    verification/GAME-STORY-005
    verification/MODULE-6-INTEGRATION
    verification/MODULE-6-FINAL-REPORT
+   verification/story-orchestrator/README
+   verification/story-orchestrator/dry-run-transcript
+   verification/story-orchestrator/execution-transcript
 
 Indices and tables
 ==================

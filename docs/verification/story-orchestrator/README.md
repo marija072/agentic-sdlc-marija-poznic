@@ -8,8 +8,8 @@ Related GitHub issue: #40.
 
 ## Agent Configuration
 
-- [Story Orchestrator](../../../.opencode/agents/story-orchestrator.md)
-- [TDD/BDD Agent](../../../.opencode/agents/tdd-bdd-agent.md)
+- Story Orchestrator: `.opencode/agents/story-orchestrator.md`
+- TDD/BDD Agent: `.opencode/agents/tdd-bdd-agent.md`
 - [Story Inventory](../../user-stories/README.md)
 - [Game Story Bundles](../../user-stories/game.md)
 
