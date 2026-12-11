@@ -653,3 +653,30 @@ def test_game_story_007_s1_initial_remaining_safe_cell_count_is_read_only(monkey
     assert _snapshot_game_state(state) == before
     with pytest.raises(AttributeError):
         state.remaining_safe_cells = 0
+
+
+def test_game_story_007_s2_remaining_count_follows_safe_reveals(game_with_corner_mine):
+    # GIVEN
+    state = game_with_corner_mine
+    flagged_safe_cell = (0, 2)
+    initial_count = state.remaining_safe_cells
+    state = game.toggle_flag(state, *flagged_safe_cell)
+    after_flag = state.remaining_safe_cells
+
+    # WHEN
+    state = game.reveal_cell(state, 0, 1)
+    after_single_reveal = state.remaining_safe_cells
+    state = game.reveal_cell(state, 2, 2)
+    after_cascade = state.remaining_safe_cells
+    flag_survived_cascade = state.is_flag_visible(*flagged_safe_cell)
+    state = game.toggle_flag(state, *flagged_safe_cell)
+    after_unflagging = state.remaining_safe_cells
+    state = game.reveal_cell(state, *flagged_safe_cell)
+
+    # THEN
+    assert initial_count == after_flag == 8
+    assert after_single_reveal == 7
+    assert after_cascade == after_unflagging == 1
+    assert flag_survived_cascade
+    assert state.remaining_safe_cells == 0
+    assert state.status == "WON"
