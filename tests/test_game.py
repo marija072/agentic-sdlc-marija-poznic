@@ -610,3 +610,27 @@ def test_game_story_006_s1_new_game_has_zero_flags_and_count_is_read_only():
     assert count == 0
     with pytest.raises(AttributeError):
         state.flag_count = 1
+
+
+def test_game_story_006_s2_flag_count_tracks_placement_and_removal(game_with_two_mines):
+    # GIVEN
+    state = game_with_two_mines
+    mine = (1, 1)
+    safe = (0, 0)
+    assert state.status == "IN_PROGRESS"
+    assert state.flag_count == 0
+    assert state.board.get_cell(*mine).is_mine
+    assert not state.board.get_cell(*safe).is_mine
+    assert state.board.get_cell(*mine).state == "hidden"
+    assert state.board.get_cell(*safe).state == "hidden"
+
+    # WHEN
+    state = game.toggle_flag(state, *mine)
+    after_first_flag = state.flag_count
+    state = game.toggle_flag(state, *safe)
+    after_second_flag = state.flag_count
+    state = game.toggle_flag(state, *mine)
+    after_removal = state.flag_count
+
+    # THEN
+    assert (after_first_flag, after_second_flag, after_removal) == (1, 2, 1)
