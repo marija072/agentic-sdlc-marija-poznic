@@ -65,7 +65,7 @@ Original story completion is documented in
 
 | ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
 |----|-------|--------|----------|-----------------------------|------------------------|---------------|-------------------------|
-| GAME-STORY-006 | Flag count tracking | GAME | Bonus | GAME-STORY-001, GAME-STORY-003 | Ch.5 Game Logic, Ch.8 Testing | Defined | Pending |
+| GAME-STORY-006 | Flag count tracking | GAME | Bonus | GAME-STORY-001, GAME-STORY-003 | Ch.5 Game Logic, Ch.8 Testing | Defined | Complete (implemented and verified; issue #40) |
 | GAME-STORY-007 | Remaining safe cell count | GAME | Bonus | GAME-STORY-001, GAME-STORY-002 | Ch.5 Game Logic, Ch.8 Testing | Defined | Pending |
 
 ---
