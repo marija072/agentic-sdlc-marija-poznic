@@ -634,3 +634,22 @@ def test_game_story_006_s2_flag_count_tracks_placement_and_removal(game_with_two
 
     # THEN
     assert (after_first_flag, after_second_flag, after_removal) == (1, 2, 1)
+
+
+def test_game_story_007_s1_initial_remaining_safe_cell_count_is_read_only(monkeypatch):
+    # GIVEN
+    rows, columns, mine_count = 3, 4, 2
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[6]]
+    )
+    state = new_game(rows, columns, mine_count)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    count = state.remaining_safe_cells
+
+    # THEN
+    assert count == rows * columns - mine_count
+    assert _snapshot_game_state(state) == before
+    with pytest.raises(AttributeError):
+        state.remaining_safe_cells = 0
