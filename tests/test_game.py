@@ -597,3 +597,86 @@ def test_ui_be_002_1_s1_loss_exposes_flagged_mine_but_not_flagged_safe_cell(
         assert lost.is_cell_revealed(*position)
         assert lost.visible_adjacent_mine_count(*position) == count
         assert not lost.is_flag_visible(*position)
+
+
+def test_game_story_006_s1_new_game_has_zero_flags_and_count_is_read_only():
+    # GIVEN
+    state = new_game(3, 4, 2)
+
+    # WHEN
+    count = state.flag_count
+
+    # THEN
+    assert count == 0
+    with pytest.raises(AttributeError):
+        state.flag_count = 1
+
+
+def test_game_story_006_s2_flag_count_tracks_placement_and_removal(game_with_two_mines):
+    # GIVEN
+    state = game_with_two_mines
+    mine = (1, 1)
+    safe = (0, 0)
+    assert state.status == "IN_PROGRESS"
+    assert state.flag_count == 0
+    assert state.board.get_cell(*mine).is_mine
+    assert not state.board.get_cell(*safe).is_mine
+    assert state.board.get_cell(*mine).state == "hidden"
+    assert state.board.get_cell(*safe).state == "hidden"
+
+    # WHEN
+    state = game.toggle_flag(state, *mine)
+    after_first_flag = state.flag_count
+    state = game.toggle_flag(state, *safe)
+    after_second_flag = state.flag_count
+    state = game.toggle_flag(state, *mine)
+    after_removal = state.flag_count
+
+    # THEN
+    assert (after_first_flag, after_second_flag, after_removal) == (1, 2, 1)
+
+
+def test_game_story_007_s1_initial_remaining_safe_cell_count_is_read_only(monkeypatch):
+    # GIVEN
+    rows, columns, mine_count = 3, 4, 2
+    monkeypatch.setattr(
+        "src.board.random.sample", lambda cells, _count: [cells[0], cells[6]]
+    )
+    state = new_game(rows, columns, mine_count)
+    before = _snapshot_game_state(state)
+
+    # WHEN
+    count = state.remaining_safe_cells
+
+    # THEN
+    assert count == rows * columns - mine_count
+    assert _snapshot_game_state(state) == before
+    with pytest.raises(AttributeError):
+        state.remaining_safe_cells = 0
+
+
+def test_game_story_007_s2_remaining_count_follows_safe_reveals(game_with_corner_mine):
+    # GIVEN
+    state = game_with_corner_mine
+    flagged_safe_cell = (0, 2)
+    initial_count = state.remaining_safe_cells
+    state = game.toggle_flag(state, *flagged_safe_cell)
+    after_flag = state.remaining_safe_cells
+
+    # WHEN
+    state = game.reveal_cell(state, 0, 1)
+    after_single_reveal = state.remaining_safe_cells
+    state = game.reveal_cell(state, 2, 2)
+    after_cascade = state.remaining_safe_cells
+    flag_survived_cascade = state.is_flag_visible(*flagged_safe_cell)
+    state = game.toggle_flag(state, *flagged_safe_cell)
+    after_unflagging = state.remaining_safe_cells
+    state = game.reveal_cell(state, *flagged_safe_cell)
+
+    # THEN
+    assert initial_count == after_flag == 8
+    assert after_single_reveal == 7
+    assert after_cascade == after_unflagging == 1
+    assert flag_survived_cascade
+    assert state.remaining_safe_cells == 0
+    assert state.status == "WON"

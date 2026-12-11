@@ -36,21 +36,37 @@ formally specified DDD model.
 
 | ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
 |----|-------|--------|----------|--------------|------------------------|---------------|-------------------------|
-| BOARD-STORY-001 | Mine placement and adjacent mine count calculation | BOARD | Core | None | Ch.1 FG-5, Ch.2 SC-1 TC-4, Ch.4 The Kata as the Core, Ch.5 Board Management, Ch.8 Testing, Ch.10 QT-1 QT-2 QR-3 | ✅ Approved | Board behavior and Docker/CI workflow implemented. Board checks pass; manual desktop verification and CI on the resubmission revision are pending. |
-| GAME-STORY-001 | New game initialisation and restart | GAME | Core | BOARD-STORY-001 | Ch.1 FG-1 FG-8, Ch.6 Scenario 1, Ch.8 Configuration, Ch.10 QU-1 QU-4 | ✅ Approved | Not assessed in this audit |
-| GAME-STORY-002 | Cell reveal, cascade, win and loss detection | GAME | Core | BOARD-STORY-001, GAME-STORY-001 | Ch.1 FG-2 FG-3 FG-5 FG-6 FG-7, Ch.6 Scenarios 2 & 3, Ch.10 QU-2 QU-3 QR-1 QR-3 QR-4 | ✅ Approved | Not assessed in this audit |
+| BOARD-STORY-001 | Mine placement and adjacent mine count calculation | BOARD | Core | None | Ch.1 FG-5, Ch.2 SC-1 TC-4, Ch.4 The Kata as the Core, Ch.5 Board Management, Ch.8 Testing, Ch.10 QT-1 QT-2 QR-3 | ✅ Approved | Complete (implemented or verified; PR #12) |
+| GAME-STORY-001 | New game initialisation and restart | GAME | Core | BOARD-STORY-001 | Ch.1 FG-1 FG-8, Ch.6 Scenario 1, Ch.8 Configuration, Ch.10 QU-1 QU-4 | ✅ Approved | Complete (implemented or verified; PR #20) |
+| GAME-STORY-002 | Cell reveal, cascade, win and loss detection | GAME | Core | BOARD-STORY-001, GAME-STORY-001 | Ch.1 FG-2 FG-3 FG-5 FG-6 FG-7, Ch.6 Scenarios 2 & 3, Ch.10 QU-2 QU-3 QR-1 QR-3 QR-4 | ✅ Approved | Complete (implemented or verified; PR #22) |
 
 ### Supporting Stories (7 of 10)
 
 | ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
 |----|-------|--------|----------|--------------|------------------------|---------------|-------------------------|
-| BOARD-STORY-002 | Cell state management | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Separation of Concerns, Ch.12 Cell Flag | ✅ Approved | Not assessed in this audit |
-| BOARD-STORY-003 | Board coordinate and bounds validation | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Error Handling | ✅ Approved | Not assessed in this audit |
-| GAME-STORY-003 | Cell flagging and unflagging | GAME | Supporting | BOARD-STORY-002, GAME-STORY-001 | Ch.1 FG-4, Ch.6 Scenario 4, Ch.10 QU-5, diagrams/seq-flag-cell.puml | ✅ Approved | Not assessed in this audit |
-| GAME-STORY-004 | Post-game input rejection | GAME | Supporting | GAME-STORY-002 | Ch.8 Input Validation, Ch.10 QR-2 | ✅ Approved | Not assessed in this audit |
-| GAME-STORY-005 | Component boundary protection | GAME | Supporting | BOARD-STORY-001, GAME-STORY-001 | Ch.2 TC-4, Ch.8 Separation of Concerns, Ch.10 QM-4, Ch.11 R-1 | ✅ Approved | Not assessed in this audit |
-| UI-STORY-001 | Board display and player input handling | UI | Supporting | GAME-STORY-001, GAME-STORY-002 | Ch.5 User Interface, Ch.6 all scenarios, Ch.10 QU-1 QU-2 QU-3 QU-4 QU-5 | ✅ Approved | Not assessed in this audit |
-| UI-STORY-002 | Visual representation of cell states | UI | Supporting | UI-STORY-001 | Ch.5 User Interface, Ch.10 QU-2 QU-3 QU-5, Ch.12 Cell | ✅ Approved | Not assessed in this audit |
+| BOARD-STORY-002 | Cell state management | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Separation of Concerns, Ch.12 Cell Flag | ✅ Approved | Complete (implemented or verified; PR #18) |
+| BOARD-STORY-003 | Board coordinate and bounds validation | BOARD | Supporting | BOARD-STORY-001 | Ch.5 Board Management, Ch.8 Error Handling | ✅ Approved | Complete (implemented or verified; PR #19) |
+| GAME-STORY-003 | Cell flagging and unflagging | GAME | Supporting | BOARD-STORY-002, GAME-STORY-001 | Ch.1 FG-4, Ch.6 Scenario 4, Ch.10 QU-5, diagrams/seq-flag-cell.puml | ✅ Approved | Complete (implemented or verified; PR #24) |
+| GAME-STORY-004 | Post-game input rejection | GAME | Supporting | GAME-STORY-002 | Ch.8 Input Validation, Ch.10 QR-2 | ✅ Approved | Complete (implemented or verified; PR #26) |
+| GAME-STORY-005 | Component boundary protection | GAME | Supporting | BOARD-STORY-001, GAME-STORY-001 | Ch.2 TC-4, Ch.8 Separation of Concerns, Ch.10 QM-4, Ch.11 R-1 | ✅ Approved | Complete (implemented or verified; PR #28) |
+| UI-STORY-001 | Board display and player input handling | UI | Supporting | GAME-STORY-001, GAME-STORY-002 | Ch.5 User Interface, Ch.6 all scenarios, Ch.10 QU-1 QU-2 QU-3 QU-4 QU-5 | ✅ Approved | Complete (implemented or verified; PR #30) |
+| UI-STORY-002 | Visual representation of cell states | UI | Supporting | UI-STORY-001 | Ch.5 User Interface, Ch.10 QU-2 QU-3 QU-5, Ch.12 Cell | ✅ Approved | Complete (implemented or verified; PR #32) |
+
+---
+
+### Optional Bonus Stories (issue #40)
+
+These two stories extend the completed Module 6 project.
+They are excluded from the original ten-story requirement
+coverage and Pareto analysis.
+
+Original story completion is documented in
+[Module 6 Final Report](../verification/MODULE-6-FINAL-REPORT.md).
+
+| ID | Title | Domain | Priority | Implementation Dependencies | Architecture References | Bundle Status | Implementation Progress |
+|----|-------|--------|----------|-----------------------------|------------------------|---------------|-------------------------|
+| GAME-STORY-006 | Flag count tracking | GAME | Bonus | GAME-STORY-001, GAME-STORY-003 | Ch.5 Game Logic, Ch.8 Testing | Defined | Complete (implemented and verified; issue #40) |
+| GAME-STORY-007 | Remaining safe cell count | GAME | Bonus | GAME-STORY-001, GAME-STORY-002 | Ch.5 Game Logic, Ch.8 Testing | Defined | Complete (implemented and verified; issue #40) |
 
 ---
 
@@ -205,6 +221,15 @@ verification updates. `BOARD-STORY-002`, `BOARD-STORY-003`, and
 | GAME-STORY-005 | [docs/user-stories/game.md](game.md) |
 | UI-STORY-001 | [docs/user-stories/ui.md](ui.md) |
 | UI-STORY-002 | [docs/user-stories/ui.md](ui.md) |
+
+---
+
+## Bonus Bundle Links
+
+| Story | Domain File |
+|-------|-------------|
+| GAME-STORY-006 | [game.md](game.md) |
+| GAME-STORY-007 | [game.md](game.md) |
 
 ---
 

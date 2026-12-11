@@ -1552,3 +1552,100 @@ SO THAT Board Management and Game Logic remain testable without a display.
 ## Verification and coverage
 
 Use a representative rule change to verify **QT-4**, inspect component ownership and change impact for **QM-1–QM-3**, and use candidate diffs to verify **QM-4** and the **R-1** mitigation. This bundle does not add a gameplay rule or repeat approved tests for reveal, flagging, initialization, or headless suite execution.
+
+---
+
+# GAME-STORY-006: Flag count tracking
+
+**Story ID:** GAME-STORY-006\
+**Domain:** GAME · **Priority:** Bonus · **Status:** Defined\
+**Dependencies:** GAME-STORY-001, GAME-STORY-003\
+**Architecture references:** Chapter 5 — Game Logic;
+Chapter 8 — Testing and Separation of Concerns.
+
+## Original story
+
+AS A player\
+I WANT Game Logic to provide the current number of placed flags\
+SO THAT the current flag count is available for presentation.
+
+## SCENARIO 1: Initial flag count
+
+**Scenario ID:** `GAME-STORY-006-S1`
+
+**GIVEN** a newly initialized game\
+**WHEN** the current flag count is requested\
+**THEN** Game Logic returns zero.
+
+## SCENARIO 2: Flag count follows player actions
+
+**Scenario ID:** `GAME-STORY-006-S2`
+
+**GIVEN** an active game with no placed flags\
+**WHEN** the player places flags on two distinct hidden cells
+and subsequently removes one flag\
+**THEN** the flag count reports one, two and one respectively
+after the three actions.
+
+## Scope and verification
+
+Expose the count through a read-only `GameState.flag_count`
+property. Count both correctly and incorrectly placed flags.
+Do not introduce duplicate mutable state.
+
+No UI change is required.
+Verify both scenarios with headless pytest tests.
+Reuse existing Docker and CI infrastructure.
+
+---
+
+# GAME-STORY-007: Remaining safe cell count
+
+**Story ID:** GAME-STORY-007\
+**Domain:** GAME · **Priority:** Bonus · **Status:** Defined\
+**Dependencies:** GAME-STORY-001, GAME-STORY-002\
+**Architecture references:** Chapter 5 — Game Logic;
+Chapter 8 — Testing and Separation of Concerns.
+
+## Original story
+
+AS A player\
+I WANT Game Logic to provide the number of unrevealed safe cells\
+SO THAT the remaining progress toward winning is available
+for presentation.
+
+## SCENARIO 1: Initial remaining safe cell count
+
+**Scenario ID:** `GAME-STORY-007-S1`
+
+**GIVEN** a newly initialized game with known dimensions
+and mine count\
+**WHEN** the remaining safe cell count is requested\
+**THEN** the result equals the total number of cells minus
+the number of mines.
+
+## SCENARIO 2: Remaining safe cell count follows reveals
+
+**Scenario ID:** `GAME-STORY-007-S2`
+
+**GIVEN** a deterministic board with known mine positions\
+**WHEN** safe cells are revealed through individual and
+cascade reveal operations\
+**THEN** the remaining safe cell count decreases by exactly
+the number of newly revealed safe cells and reaches zero
+when all safe cells are revealed.
+
+## Scope and verification
+
+Expose the count through a read-only
+`GameState.remaining_safe_cells` property.
+
+Flagged safe cells remain unrevealed and must be counted.
+Mine cells must never be included.
+The query must not modify the board or game state.
+Do not expose individual hidden mine positions.
+
+No UI change is required.
+Verify both scenarios with headless pytest tests and
+controlled mine layouts.
+Reuse existing Docker and CI infrastructure.

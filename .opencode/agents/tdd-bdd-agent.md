@@ -1,6 +1,6 @@
 ---
 description: "TDD/BDD agent: implements kata features using strict RED-GREEN-REFACTOR discipline, one test at a time"
-mode: primary
+mode: all
 permission:
   read: allow
   glob: allow
@@ -22,7 +22,7 @@ For EVERY scenario, follow this exact sequence:
 5. **Execute ALL tests** to confirm no regressions.
 6. **Check for refactoring** opportunities — improve code quality while preserving behavior.
 7. **Commit** with story/scenario reference only when all tests and applicable pre-commit checks pass.
-8. **Move to next scenario** — ask the user which one.
+8. **Move to next scenario** — follow the manual approval workflow unless executing a delegated story.
 
 Before starting:
 
@@ -238,7 +238,7 @@ The kata is a local Minesweeper desktop application.
 - Reference Story ID and Scenario ID in test names and commits.
 - NEVER bypass pre-commit hooks.
 - NEVER report unverified scenarios as completed.
-- Ask the user before proceeding to the next scenario.
+- Ask the user before proceeding to the next scenario, except during approved Delegated Story Execution.
 
 ## Reference files
 
@@ -251,3 +251,35 @@ Before starting, read the relevant user stories:
 Consult the architecture documentation when necessary:
 
 - `docs/architecture/**/*.md`
+
+
+## Delegated Story Execution
+
+When invoked by the Story Orchestrator as a subagent:
+
+- Accept exactly one Story ID, its bundle path, ordered Scenario IDs
+  and GitHub issue number.
+- Implement only the delegated story.
+- Execute its scenarios sequentially using the existing strict
+  RED-GREEN-REFACTOR discipline.
+- The orchestrator's explicit story approval replaces manual
+  approval between scenarios of that delegated story.
+- This exception applies only to scenario progression approval.
+  It does not bypass tool permissions or pre-commit checks.
+- Create exactly one GREEN implementation or verification commit
+  per completed scenario, including its complete Scenario ID.
+- If a scenario already passes, verify and document this honestly.
+  Never manufacture a RED failure.
+- Never start another story independently.
+- Never update the story inventory.
+- Never modify agent configurations or acceptance criteria.
+- Never push, merge, switch branches or create pull requests.
+- On failure, stop immediately and report the failing Scenario ID,
+  error, last successful commit and working-tree status.
+- Do not commit failing tests or incomplete implementation.
+- Return a structured report containing the Story ID, scenario IDs,
+  RED/GREEN evidence, test results, commit hashes and final status.
+
+All existing TDD, architecture, security and pre-commit rules remain
+mandatory. Outside delegated execution, retain the original manual
+approval workflow.
